@@ -205,15 +205,15 @@ Definida en [`Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`](Guia-Creaci
 
 **Campos del DN (subject) del certificado:**
 
-| Campo | Valor |
-|---|---|
-| `countryName` | MX |
-| `stateOrProvinceName` | Chiapas |
-| `localityName` | Tuxtla Gutiérrez |
-| `organizationName` | Instituto Tecnológico de Tuxtla Gutiérrez |
-| `organizationalUnitName` | área del titular (ej. Ing. en Sistemas) |
-| `commonName` | nombre del titular |
-| `emailAddress` | correo del titular |
+| Campo | Valor | Origen |
+|---|---|---|
+| `countryName` | MX | Fijo (hardcoded) |
+| `stateOrProvinceName` | Chiapas | Fijo (hardcoded) |
+| `localityName` | Tuxtla Gutiérrez | Fijo (hardcoded) |
+| `organizationName` | Instituto Tecnológico de Tuxtla Gutiérrez | Fijo (hardcoded) |
+| `organizationalUnitName` | área del titular (ej. Ing. en Sistemas) | Campo "organización" del formulario |
+| `commonName` | nombre del titular | Campo "nombre" del formulario |
+| `emailAddress` | correo del titular | Campo "correo" del formulario |
 
 - **Huella** del certificado: SHA-512 (128 caracteres hexadecimales).
 - **Firma de documentos**: se guarda en hexadecimal (SHA-512), no en base64.

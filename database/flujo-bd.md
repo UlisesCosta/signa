@@ -150,7 +150,7 @@ Al revisar **la misma solicitud** (`id = 1`):
    verificación **falla**. → ❌ **No emitido por el admin vigente**.
 
 Resultado final: la solicitud vieja muestra **"firma válida" pero "certificado no
-emitido por el administrador vigente"**. Exactamente lo que pide `requerido.md`.
+emitido por el administrador vigente"**. Exactamente lo que pide la guía PKI.
 
 > La invalidación fue **automática y criptográfica**: no hubo que recorrer la
 > tabla marcando certificados de usuario. Solo se cambió el ancla de confianza
@@ -169,7 +169,7 @@ su llave privada.
 |---|---|---|
 | `id` | bigint (PK) | Identificador autoincremental |
 | `nombre` | varchar(255) | Nombre del administrador |
-| `organizacion` | varchar(255) | Organización a la que pertenece |
+| `organizacion` | varchar(255) | Área/unidad del titular (`organizationalUnitName` del DN) |
 | `correo` | varchar(255) | Correo electrónico |
 | `fecha` | timestamp | Fecha de creación (automática) |
 
@@ -184,7 +184,7 @@ Representa al **titular** de un certificado firmado por el admin. Solo identidad
 |---|---|---|
 | `id` | bigint (PK) | Identificador autoincremental |
 | `nombre` | varchar(255) | Nombre del usuario |
-| `organizacion` | varchar(255) | Organización a la que pertenece |
+| `organizacion` | varchar(255) | Área/unidad del titular (`organizationalUnitName` del DN) |
 | `correo` | varchar(255) | Correo electrónico |
 | `fecha` | timestamp | Fecha de creación (automática) |
 

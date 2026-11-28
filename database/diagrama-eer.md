@@ -83,7 +83,7 @@ erDiagram
 ## Rotación de llaves del administrador
 
 Regenerar las llaves y el certificado del admin **invalida toda la cadena de
-confianza** (ver `requerido.md`). No hace falta marcar uno por uno los
+confianza** (ver la guía PKI). No hace falta marcar uno por uno los
 certificados de usuario: la invalidación es automática y criptográfica.
 
 1. La verificación de cadena compara siempre contra el certificado **vigente**

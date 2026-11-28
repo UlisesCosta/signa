@@ -1,0 +1,29 @@
+# Docker build context = raíz del monorepo.
+# Evita copiar dependencias y estado local a las imágenes.
+
+.git
+.atl
+
+# Backend (Laravel): vendor y storage se generan dentro de la imagen
+backend/vendor
+backend/node_modules
+backend/storage
+backend/.env
+backend/public/build
+backend/public/hot
+backend/public/storage
+
+# Frontend (Vue): node_modules y dist se generan dentro de la imagen
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.local
+
+# Datos y volúmenes de Docker
+docker/db/data
+docker/volumes
+
+# Otros
+*.log
+*.md
+.editorconfig

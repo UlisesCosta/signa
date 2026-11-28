@@ -140,6 +140,22 @@ Con el backend corriendo, la documentación OpenAPI está en:
 
 Se autogenera desde los controladores (Scramble) y se regenera sola al cambiar el código.
 
+### 6. Pruebas del backend
+
+Las pruebas usan MySQL y una base de datos separada, `signa_test`, para no tocar los datos de desarrollo. Se crea una sola vez:
+
+```bash
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS signa_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+Desde `backend/`, con las mismas credenciales MySQL de `.env`:
+
+```bash
+php artisan test
+```
+
+Las pruebas con base de datos aplican las migraciones y revierten los datos de cada caso. La configuración portable está en `backend/phpunit.xml.dist`; si existe un `phpunit.xml` local, este tiene prioridad.
+
 ## Comandos resumidos (orden)
 
 ```bash

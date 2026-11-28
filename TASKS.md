@@ -4,7 +4,7 @@ Contexto del proyecto en [`README.md`](README.md). Cada tarea tiene ID, responsa
 
 ## Instrucciones para el agente
 
-- **Alcance actual: solo la sección 0 (esqueleto).** Deja estructura, clases con firmas de métodos, rutas con respuestas simuladas, SQL, frontend base y Docker. No implementes la lógica final de las secciones 1 a 6: son de otros integrantes.
+- **Alcance actual:** avanza tus tareas según su estado y dependencias. Las secciones 1 a 6 ya están en desarrollo; no des una tarea por terminada si su verificación real sigue pendiente.
 - Respeta las reglas del README, sobre todo: **nunca almacenar llaves privadas**, POO con herencia y getters/setters, frontend con `fetch` y errores con el formato unificado.
 - Marca con `[x]` lo que completes y no toques tareas de otros responsables.
 - Los métodos pendientes lanzan `BadMethodCallException` con un mensaje que indique quién los implementa.
@@ -54,11 +54,11 @@ Todo ──► T7 integración y pruebas ──► T8 reporte y entrega
 
 | Persona | Puede avanzar ya (sin esperar a nadie) | Se bloquea si falta |
 |---|---|---|
-| **Adrik** | T1.1 a T1.6 (núcleo cripto, probado con script), T2.1 (validaciones), T6.1 y T6.2 | T2.2 y T2.3 esperan los repositorios de Ulises (T3.1) |
-| **Ulises** | T3.1 y T3.2 (capa de datos y estado del admin), T3.3 hasta guardar certificado, T6.1 y T6.2 | T3.3 real espera T1.2; T3.5 real espera T1.4 y T1.5 |
-| **Alexis** | T4.1 (validaciones), toda la UI de T5.2 y T5.3 con mocks | T4.2 espera T1.4 (`firmar()` de Adrik); T4.3 espera T3.1 de Ulises |
-| **Kode** | Toda la UI de T5.1 con mocks | Solo la integración (T5.1.5) espera T3.2 y T3.3 |
-| **Rafa** | Toda la UI de T5.4 con mocks | Solo la integración (T5.4.4) espera T3.5 |
+| **Adrik** | T1.1 a T1.6 (núcleo cripto, probado con script), T2.1 a T2.4 y T6.1/T6.2 | El contrato de entrega del certificado de usuario con la llave privada del admin sigue en revisión |
+| **Ulises** | T3.1 a T3.5 (repositorios, estado, generación/regeneración de certificado admin y listado verificado), T6.1 y T6.2 | Ya no hay bloqueos en T3; T6.3 espera al resto |
+| **Alexis** | T4.1 (validaciones), toda la UI de T5.2 y T5.3 con mocks | T4.2/T4.3 ya tienen T1.4 y T3.1 disponibles; T5.2.5 espera la decisión de entrega |
+| **Kode** | Toda la UI de T5.1 con mocks | T5.1.5 ya puede integrar con T3.2/T3.3 |
+| **Rafa** | Toda la UI de T5.4 con mocks | T5.4.4 ya puede integrar con T3.5 |
 
 Cuellos de botella: **Ulises** (sección 0 bloquea a todos) y **Adrik** (T1.1, T1.2 y T1.4 desbloquean a Ulises y a Alexis; meta: versión básica el **29 nov**).
 
@@ -122,15 +122,17 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T2.3** Generar las llaves del usuario y su certificado firmado por el admin: usa la llave privada del admin (del request, se descarta) y el certificado del admin (de la BD); guardar solo el certificado y devolver los 3 archivos en base64 · `BLOQUEADA` · Depende de: T1.1 y T1.3 (suyas), T3.1 (**Ulises**: `UsuarioRepository` y lectura del certificado del admin)
 - [x] **T2.4** Regenerar: marcar el certificado anterior del usuario como no vigente · `LIBRE` · Depende de: T2.3 (suya)
 
-> Código completo contra las interfaces de T3.1, pero la ejecución end-to-end queda bloqueada hasta que Ulises implemente `AdminRepository` y `UsuarioRepository::buscarPorCorreo()` (método que el servicio necesita y que aún no existe).
+> Actualización 28 nov: T3.1 ya está implementada y el flujo T2.x quedó probado end-to-end en la suite. La entrega del certificado firmado de usuario y el mecanismo para disponer de la llave privada del admin siguen en decisión del equipo; no se cambia ese contrato hasta que se confirme.
 
 ## 3. Endpoints de administrador y revisión · Ulises
 
-- [ ] **T3.1** Capa de datos: implementar los repositorios · `LIBRE` · Depende de: T0.8 (suya)
-- [ ] **T3.2** `GET /api/admin/estado` · `LIBRE` · Depende de: T3.1 (suya)
-- [ ] **T3.3** `POST /api/admin/certificado`: generar o regenerar, guardar solo el certificado y devolver los 3 archivos · `PARCIAL` · Depende de: T3.1 (suya); la generación real espera T1.2 (**Adrik**)
-- [ ] **T3.4** Regeneración: marcar el certificado anterior como no vigente · `LIBRE` · Depende de: T3.3 (suya)
-- [ ] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `PARCIAL` · Depende de: T3.1 (suya); la verificación real espera T1.4 y T1.5 (**Adrik**); puede dejarse con datos simulados
+- [x] **T3.1** Capa de datos: implementar los repositorios · `LIBRE` · Depende de: T0.8 (suya)
+- [x] **T3.2** `GET /api/admin/estado` · `LIBRE` · Depende de: T3.1 (suya)
+- [x] **T3.3** `POST /api/admin/certificado`: generar o regenerar, guardar solo el certificado y devolver los 3 archivos · `LIBRE` · Depende de: T3.1 y T1.2 (**Adrik**)
+- [x] **T3.4** Regeneración: marcar el certificado anterior como no vigente · `LIBRE` · Depende de: T3.3 (suya)
+- [x] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `LIBRE` · Depende de: T3.1, T1.4 y T1.5 (**Adrik**)
+
+> Verificación: `php artisan test` → 45 tests, 207 assertions. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 

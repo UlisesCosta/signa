@@ -3,20 +3,20 @@
 namespace App\Repositories;
 
 use App\Models\SolicitudEmpleo;
-use BadMethodCallException;
 use Illuminate\Support\Collection;
 
 /**
  * Capa de datos de las solicitudes de empleo.
  *
- * Los métodos están vacíos a propósito: la implementación real es de Ulises
- * (T3.1 y T3.5). Mientras tanto, lanzan BadMethodCallException.
+ * Guarda la evidencia de la firma (datos, firma y certificado adjunto) y
+ * devuelve el listado con el usuario y el certificado ya cargados para que la
+ * revisión no haga consultas por cada fila.
  */
 class SolicitudRepository
 {
     public function guardarSolicitud(array $datos): SolicitudEmpleo
     {
-        throw new BadMethodCallException('SolicitudRepository::guardarSolicitud() lo implementa Ulises en T3.1.');
+        return SolicitudEmpleo::create($datos);
     }
 
     /**
@@ -26,6 +26,9 @@ class SolicitudRepository
      */
     public function listarSolicitudes(): Collection
     {
-        throw new BadMethodCallException('SolicitudRepository::listarSolicitudes() lo implementa Ulises en T3.5.');
+        return SolicitudEmpleo::query()
+            ->with(['usuario', 'certificado'])
+            ->orderByDesc('id')
+            ->get();
     }
 }

@@ -1,20 +1,34 @@
 /* ============================================================
-   Signa — estilos globales
+   Signa — estilos globales (tokens v4: azul prusia + latón)
+   Paleta y composición tomadas de la propuesta v4 (carpeta /ias).
    ============================================================ */
 
 :root {
-  --color-primario: #1f6feb;
-  --color-primario-hover: #1158c7;
-  --color-exito: #1a7f37;
-  --color-error: #d1242f;
-  --color-aviso: #9a6700;
-  --color-texto: #1f2328;
-  --color-texto-suave: #59636e;
-  --color-fondo: #f6f8fa;
-  --color-superficie: #ffffff;
-  --color-borde: #d0d7de;
-  --radio: 8px;
-  --sombra: 0 1px 3px rgba(31, 35, 40, 0.12);
+  /* Paleta v4 */
+  --color-primario: #1e4c6e; /* sello (azul prusia) */
+  --color-primario-hover: #163d59; /* sello oscuro */
+  --color-exito: #1e4c6e; /* ok = sello */
+  --color-error: #9c2b1f;
+  --color-aviso: #8a5a10;
+  --color-info: #2b3a67;
+
+  --color-texto: #1c2733; /* tinta */
+  --color-texto-suave: #66707b; /* tinta 3 */
+  --color-fondo: #f0f3f6; /* papel */
+  --color-superficie: #ffffff; /* carta */
+  --color-borde: #d7dce1; /* linea */
+  --color-linea-fuerte: #bec5cc;
+
+  --color-sello-bg: #e4edf3;
+  --color-laton: #7a5a16;
+  --color-laton-bg: #f5eedd;
+
+  --radio: 2px;
+  --sombra: 0 1px 2px rgba(28, 39, 51, 0.08);
+
+  --fuente-serif: Charter, 'Bitstream Charter', Georgia, 'Times New Roman', serif;
+  --fuente-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fuente-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 * {
@@ -28,10 +42,16 @@ body {
 }
 
 body {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: var(--color-texto);
+  font-family: var(--fuente-sans);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--color-texto-suave);
   background: var(--color-fondo);
-  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-texto);
+  outline-offset: 2px;
 }
 
 .app {
@@ -48,13 +68,15 @@ body {
   gap: 1.5rem;
   padding: 0.75rem 1.5rem;
   background: var(--color-superficie);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 2px solid var(--color-texto);
 }
 
 .app-title {
-  font-weight: 700;
-  font-size: 1.25rem;
-  color: var(--color-primario);
+  font-family: var(--fuente-serif);
+  font-weight: 400;
+  font-size: 1.5rem;
+  color: var(--color-texto);
+  letter-spacing: -0.01em;
 }
 
 .app-nav {
@@ -67,12 +89,14 @@ body {
   padding: 0.4rem 0.8rem;
   border-radius: var(--radio);
   text-decoration: none;
-  color: var(--color-texto);
-  font-weight: 500;
+  color: var(--color-texto-suave);
+  font-weight: 600;
+  font-size: 13.5px;
 }
 
 .app-nav a:hover {
-  background: #eef2f8;
+  color: var(--color-texto);
+  background: var(--color-fondo);
 }
 
 .app-nav a.router-link-active {
@@ -92,7 +116,7 @@ body {
 
 .view {
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: 1px solid var(--color-linea-fuerte);
   border-radius: var(--radio);
   box-shadow: var(--sombra);
   padding: 1.5rem;
@@ -100,7 +124,17 @@ body {
 
 .view h1 {
   margin-top: 0;
-  font-size: 1.5rem;
+  font-family: var(--fuente-serif);
+  font-weight: 400;
+  font-size: 1.75rem;
+  color: var(--color-texto);
+  letter-spacing: -0.01em;
+}
+
+.view h2 {
+  font-family: var(--fuente-serif);
+  font-weight: 400;
+  color: var(--color-texto);
 }
 
 /* ---------- Formularios ---------- */
@@ -114,34 +148,55 @@ body {
 
 .field label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 13px;
+  color: var(--color-texto);
+}
+
+.field label .req {
+  color: var(--color-error);
 }
 
 .field input,
 .field textarea,
 .field select {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--color-borde);
+  padding: 9px 11px;
+  border: 1px solid var(--color-linea-fuerte);
   border-radius: var(--radio);
   font: inherit;
+  font-size: 14px;
+  color: var(--color-texto);
   background: var(--color-superficie);
 }
 
 .field input:focus,
 .field textarea:focus,
 .field select:focus {
-  outline: 2px solid var(--color-primario);
-  outline-offset: -1px;
+  border-color: var(--color-texto);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--color-texto);
+}
+
+.field .hint {
+  font-size: 12px;
+  color: var(--color-texto-suave);
+}
+
+.field .err {
+  font-size: 12px;
+  color: var(--color-error);
 }
 
 /* ---------- Botones ---------- */
 
 .btn {
-  display: inline-block;
-  padding: 0.55rem 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
   border: 1px solid transparent;
   border-radius: var(--radio);
   font: inherit;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   text-align: center;
@@ -156,6 +211,7 @@ body {
 .btn-primario {
   background: var(--color-primario);
   color: #ffffff;
+  border-color: var(--color-primario);
 }
 
 .btn-primario:hover:not(:disabled) {
@@ -165,14 +221,20 @@ body {
 .btn-secundario {
   background: var(--color-superficie);
   color: var(--color-texto);
-  border-color: var(--color-borde);
+  border-color: var(--color-linea-fuerte);
 }
 
 .btn-secundario:hover:not(:disabled) {
-  background: #eef2f8;
+  background: var(--color-fondo);
 }
 
 .btn-peligro {
+  background: var(--color-superficie);
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.btn-peligro:hover:not(:disabled) {
   background: var(--color-error);
   color: #ffffff;
 }

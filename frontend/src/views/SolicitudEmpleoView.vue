@@ -28,13 +28,37 @@
         <textarea id="mensaje" v-model.trim="form.mensaje" rows="2"></textarea>
       </div>
 
+      <div class="field">
+        <label for="llavePrivada">Llave privada <span class="req">*</span></label>
+        <input
+          id="llavePrivada"
+          type="file"
+          accept=".pem,.key"
+          required
+          @change="onLlave"
+        />
+        <span class="hint">Tu archivo de llave privada (.pem). Solo se usa para firmar y no se almacena.</span>
+      </div>
+
+      <div class="field">
+        <label for="certificado">Certificado <span class="req">*</span></label>
+        <input
+          id="certificado"
+          type="file"
+          accept=".pem,.crt,.cer"
+          required
+          @change="onCertificado"
+        />
+        <span class="hint">Tu certificado (.pem) firmado por el administrador.</span>
+      </div>
+
       <button type="submit" class="btn btn-primario">Firmar y enviar</button>
     </form>
   </section>
 </template>
 
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import BaseAlert from '@/components/BaseAlert.vue'
 
@@ -45,7 +69,19 @@ const form = reactive({
   mensaje: '',
 })
 
+// Archivos subidos (no se persisten; solo viajan en el FormData).
+const llavePrivada = ref(null)
+const certificado = ref(null)
+
 const alerta = reactive({ mensaje: '', tipo: 'info' })
+
+function onLlave(evento) {
+  llavePrivada.value = evento.target.files?.[0] ?? null
+}
+
+function onCertificado(evento) {
+  certificado.value = evento.target.files?.[0] ?? null
+}
 
 function datosFormulario() {
   return {
@@ -60,6 +96,12 @@ async function enviar() {
   alerta.mensaje = ''
   const formData = new FormData()
   formData.append('datos', JSON.stringify(datosFormulario()))
+  if (llavePrivada.value) {
+    formData.append('llave_privada', llavePrivada.value)
+  }
+  if (certificado.value) {
+    formData.append('certificado', certificado.value)
+  }
   try {
     const respuesta = await api.crearSolicitud(formData)
     alerta.tipo = 'exito'

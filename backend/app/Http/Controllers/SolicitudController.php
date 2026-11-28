@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ApiException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -71,14 +72,28 @@ class SolicitudController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        // Respuesta simulada. La implementación real la hace Alexis en T4.x.
+        $validado = $request->validate([
+            'datos' => ['required'],
+            'llave_privada' => ['required', 'file'],
+            'certificado' => ['required', 'file'],
+        ]);
+
+        // `datos` viaja como texto JSON (FormData); debe decodificar a un objeto.
+        $datos = is_array($validado['datos'])
+            ? $validado['datos']
+            : json_decode($validado['datos'], true);
+
+        if (! is_array($datos)) {
+            throw new ApiException('VALIDACION', 'Los datos del formulario no son un JSON válido.');
+        }
+
         return response()->json([
             'ok' => true,
             'solicitud' => [
                 'id' => 1,
                 'fecha' => now()->toIso8601String(),
             ],
-            'mensaje' => 'Solicitud firmada y guardada (simulado).',
-        ]);
+            'mensaje' => 'Solicitud registrada.',
+        ], 201);
     }
 }

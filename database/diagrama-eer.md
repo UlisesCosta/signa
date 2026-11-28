@@ -69,10 +69,24 @@ erDiagram
   (autofirmado).
 - **`certificado.usuario_id`** solo se usa cuando `tipo = 'usuario'` y guarda el
   historial de certificados del usuario.
-- **`certificado.vigente`** marca si el certificado sigue siendo válido. Al
-  regenerar, el anterior se pone en `0`: las solicitudes viejas quedan ligadas a
-  un certificado ya no emitido por el administrador vigente.
+- **`certificado.vigente`** identifica el certificado "actual" de cada entidad. Al
+  regenerar (admin o usuario), el certificado anterior pasa a `0` y el nuevo queda
+  en `1`.
 - **`solicitud_empleo.firma`** guarda solo la firma (nunca la llave privada con
   la que se produjo).
 - **`solicitud_empleo.certificado_id`** conserva el certificado exacto que se
   adjuntó al firmar, para poder verificar la cadena de confianza después.
+
+## Rotación de llaves del administrador
+
+Regenerar las llaves y el certificado del admin **invalida toda la cadena de
+confianza** (ver `requerido.md`). No hace falta marcar uno por uno los
+certificados de usuario: la invalidación es automática y criptográfica.
+
+1. La verificación de cadena compara siempre contra el certificado **vigente**
+   del admin (`openssl_x509_verify`).
+2. Al rotar, la llave pública nueva es distinta; los certificados de usuario
+   firmados con la llave anterior ya no verifican contra la nueva.
+3. `vigente = 0` en el certificado viejo del admin solo registra cuál es el ancla
+   de confianza actual. La invalidación de los usuarios la produce el
+   criptosistema, no un `UPDATE` masivo.

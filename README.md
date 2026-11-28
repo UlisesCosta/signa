@@ -191,6 +191,34 @@ class FirmaElectronicaUser  extends FirmaElectronica   -> certificado firmado po
 
 `VerificadorCadena` valida la firma contra el certificado adjunto y que ese certificado fue emitido por el administrador (`openssl_x509_verify`). Los controladores solo reciben la petición, llaman al repositorio/servicio y devuelven JSON.
 
+## Especificación criptográfica (parámetros fijos)
+
+Definida en [`Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`](Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf). Todo el criptosistema usa estos valores:
+
+| Parámetro | Valor |
+|---|---|
+| Algoritmo de resumen | SHA-512 |
+| Tamaño de llave | 2048 bits |
+| Tipo de llave | RSA |
+| Vigencia del certificado | 1825 días (5 años) |
+| Firma de documentos | SHA-512, en hexadecimal |
+
+**Campos del DN (subject) del certificado:**
+
+| Campo | Valor |
+|---|---|
+| `countryName` | MX |
+| `stateOrProvinceName` | Chiapas |
+| `localityName` | Tuxtla Gutiérrez |
+| `organizationName` | Instituto Tecnológico de Tuxtla Gutiérrez |
+| `organizationalUnitName` | área del titular (ej. Ing. en Sistemas) |
+| `commonName` | nombre del titular |
+| `emailAddress` | correo del titular |
+
+- **Huella** del certificado: SHA-512 (128 caracteres hexadecimales).
+- **Firma de documentos**: se guarda en hexadecimal (SHA-512), no en base64.
+- **Verificación de cadena** (3 chequeos): la raíz es válida contra sí misma, el certificado del usuario fue firmado por el admin, y está dentro de su periodo de vigencia.
+
 ## API
 
 | Ruta | Función |
@@ -209,9 +237,9 @@ class FirmaElectronicaUser  extends FirmaElectronica   -> certificado firmado po
 ## Base de datos (mínimo)
 
 - `administrador`: id, nombre, organización, correo, fecha (sin llave privada).
-- `certificado`: id, tipo (admin/usuario), PEM del certificado, llave pública PEM, huella, fecha, id del emisor, id del usuario, vigente.
+- `certificado`: id, tipo (admin/usuario), PEM del certificado, llave pública PEM, huella (SHA-512), fecha, id del emisor, id del usuario, vigente.
 - `usuario`: id, nombre, organización, correo, fecha.
-- `solicitud_empleo`: id, id de usuario, datos, firma, id de certificado adjunto, fecha.
+- `solicitud_empleo`: id, id de usuario, datos, firma (hex SHA-512), id de certificado adjunto, fecha.
 
 Regenerar el certificado de administrador marca el anterior como no vigente: las solicitudes viejas deben mostrar que su certificado ya no fue emitido por el administrador vigente.
 

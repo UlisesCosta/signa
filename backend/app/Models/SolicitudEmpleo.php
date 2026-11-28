@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Solicitud de empleo: datos, firma y certificado adjunto en el momento de firmar.
+ * Solicitud de empleo: datos, firma (hexadecimal SHA-512) y certificado adjunto.
  */
 class SolicitudEmpleo extends Model
 {

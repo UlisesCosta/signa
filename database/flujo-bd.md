@@ -110,7 +110,7 @@ VALUES (
   1,
   1,
   '{"puesto":"Desarrollador backend","experiencia":"3 años"}',
-  '<firma base64 de los datos>',
+  '<firma hex SHA-512 de los datos>',
   2
 );
 ```
@@ -208,7 +208,7 @@ confianza) y el de cada usuario. Es la tabla central de la cadena de confianza.
 | `usuario_id` | bigint (FK → `usuario`, nullable) | Titular, solo si `tipo = 'usuario'` |
 | `certificado_pem` | text | Certificado X.509 en PEM |
 | `llave_publica_pem` | text | Llave pública en PEM |
-| `huella` | varchar(64) | Huella (fingerprint) del certificado |
+| `huella` | varchar(128) | Huella (fingerprint) del certificado, en SHA-512 |
 | `vigente` | bool | `1` = actual, `0` = invalidado por regeneración |
 | `fecha` | timestamp | Fecha de emisión (automática) |
 
@@ -230,7 +230,7 @@ certificado adjunto. Es lo que se verifica en la revisión.
 | `id` | bigint (PK) | Identificador autoincremental |
 | `usuario_id` | bigint (FK → `usuario`) | Usuario que envió la solicitud |
 | `datos` | json | Contenido del formulario (lo que se firmó) |
-| `firma` | text | Firma de `datos` (base64) |
+| `firma` | text | Firma de `datos`, en hexadecimal (SHA-512) |
 | `certificado_id` | bigint (FK → `certificado`) | Certificado adjunto al firmar |
 | `fecha` | timestamp | Fecha de envío (automática) |
 

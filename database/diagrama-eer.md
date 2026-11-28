@@ -62,6 +62,9 @@ erDiagram
 
 ## Notas de diseño
 
+- **`certificado.huella`** es el fingerprint del certificado en SHA-512 (128
+  caracteres hexadecimales). **`solicitud_empleo.firma`** guarda la firma en
+  hexadecimal (SHA-512).
 - **`certificado.tipo`** distingue el certificado autofirmado del administrador
   (`admin`) del certificado firmado del usuario (`usuario`).
 - **`certificado.emisor_id`** apunta a `administrador.id`: es la única autoridad

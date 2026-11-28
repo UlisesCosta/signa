@@ -98,11 +98,15 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 
 ## 1. Núcleo criptográfico · Adrik
 
-- [ ] **T1.1** `generarLlaves()`: par de llaves con OpenSSL · `PARCIAL` · Depende de: T0.4 para integrarlo en la clase; puede empezar antes en un script suelto
-- [ ] **T1.2** `FirmaElectronicaAdmin::generarCertificado()`: certificado autofirmado · `LIBRE` · Depende de: T1.1 (suya)
+> Parámetros fijos (ver `Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`):
+> RSA 2048, digest SHA-512, certificado con vigencia de 1825 días, firma de
+> documentos en hexadecimal (SHA-512) y los campos del DN indicados en el README.
+
+- [ ] **T1.1** `generarLlaves()`: par de llaves RSA 2048 con OpenSSL (digest SHA-512) · `PARCIAL` · Depende de: T0.4 para integrarlo en la clase; puede empezar antes en un script suelto
+- [ ] **T1.2** `FirmaElectronicaAdmin::generarCertificado()`: certificado autofirmado (DN y vigencia de 1825 días según la guía) · `LIBRE` · Depende de: T1.1 (suya)
 - [ ] **T1.3** `FirmaElectronicaUser::generarCertificado($emisor)`: certificado firmado por el administrador · `LIBRE` · Depende de: T1.1 y T1.2 (suyas)
-- [ ] **T1.4** `firmar($datos)` y `verificar($datos, $firma)` · `LIBRE` · Depende de: T1.1 (suya)
-- [ ] **T1.5** `VerificadorCadena`: valida la firma contra el certificado adjunto y que el certificado fue emitido por el administrador (`openssl_x509_verify`) · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
+- [ ] **T1.4** `firmar($datos)` y `verificar($datos, $firma)` con SHA-512; la firma se guarda en hexadecimal · `LIBRE` · Depende de: T1.1 (suya)
+- [ ] **T1.5** `VerificadorCadena`: 3 chequeos — (1) la raíz es válida contra sí misma, (2) el certificado fue firmado por el admin (`openssl_x509_verify`), (3) está dentro de su periodo de vigencia · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
 - [ ] **T1.6** Probar el núcleo con un script, sin BD ni API · `LIBRE` · Depende de: T1.5
 
 Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises (T3.3, T3.5) y a Alexis (T4.2).

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Certificado: información pública (PEM, llave pública y huella).
+ * Certificado: información pública (PEM, llave pública y huella en SHA-512).
  *
  * Nunca almacena la llave privada (regla del README).
  */

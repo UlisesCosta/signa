@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS certificado (
     usuario_id BIGINT UNSIGNED NULL,
     certificado_pem TEXT NOT NULL,
     llave_publica_pem TEXT NOT NULL,
-    huella VARCHAR(64) NOT NULL,
+    huella VARCHAR(128) NOT NULL,
     vigente TINYINT(1) NOT NULL DEFAULT 1,
     fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS certificado (
 -- ------------------------------------------------------------
 -- Solicitud de empleo (datos, firma y certificado adjunto)
 --   datos -> JSON del formulario
---   firma -> firma de los datos (base64)
+--   firma -> firma de los datos en hexadecimal (SHA-512)
 --   certificado_id -> certificado adjunto en el momento de firmar
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS solicitud_empleo (

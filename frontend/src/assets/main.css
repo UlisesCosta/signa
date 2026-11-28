@@ -132,7 +132,6 @@ body {
 
 .app-nav a {
   padding: var(--esp-2) var(--esp-3);
-  border-radius: var(--radio-sm);
   text-decoration: none;
   color: var(--color-tinta-suave);
   font-weight: 600;
@@ -142,7 +141,6 @@ body {
 
 .app-nav a:hover {
   color: var(--color-tinta);
-  background: var(--color-papel);
 }
 
 .app-nav a.router-link-active {

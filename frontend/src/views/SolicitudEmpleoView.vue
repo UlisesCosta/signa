@@ -32,6 +32,7 @@
         <label for="llavePrivada">Llave privada <span class="req">*</span></label>
         <input
           id="llavePrivada"
+          ref="inputLlave"
           type="file"
           accept=".pem,.key"
           required
@@ -44,6 +45,7 @@
         <label for="certificado">Certificado <span class="req">*</span></label>
         <input
           id="certificado"
+          ref="inputCert"
           type="file"
           accept=".pem,.crt,.cer"
           required
@@ -52,7 +54,10 @@
         <span class="hint">Tu certificado (.pem) firmado por el administrador.</span>
       </div>
 
-      <button type="submit" class="btn btn-primario">Firmar y enviar</button>
+      <button type="submit" class="btn btn-primario" :disabled="cargando">
+        <BaseSpinner v-if="cargando" :activo="true" />
+        {{ cargando ? 'Firmando…' : 'Firmar y enviar' }}
+      </button>
     </form>
   </section>
 </template>
@@ -61,6 +66,7 @@
 import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import BaseAlert from '@/components/BaseAlert.vue'
+import BaseSpinner from '@/components/BaseSpinner.vue'
 
 const form = reactive({
   puesto: '',
@@ -72,6 +78,9 @@ const form = reactive({
 // Archivos subidos (no se persisten; solo viajan en el FormData).
 const llavePrivada = ref(null)
 const certificado = ref(null)
+const cargando = ref(false)
+const inputLlave = ref(null)
+const inputCert = ref(null)
 
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
@@ -102,13 +111,28 @@ async function enviar() {
   if (certificado.value) {
     formData.append('certificado', certificado.value)
   }
+  cargando.value = true
   try {
     const respuesta = await api.crearSolicitud(formData)
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Solicitud firmada y guardada.'
+    limpiarFormulario()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = error?.message || 'Ocurrió un error al enviar la solicitud.'
+  } finally {
+    cargando.value = false
   }
+}
+
+function limpiarFormulario() {
+  form.puesto = ''
+  form.empresa = ''
+  form.experiencia = ''
+  form.mensaje = ''
+  llavePrivada.value = null
+  certificado.value = null
+  if (inputLlave.value) inputLlave.value.value = ''
+  if (inputCert.value) inputCert.value.value = ''
 }
 </script>

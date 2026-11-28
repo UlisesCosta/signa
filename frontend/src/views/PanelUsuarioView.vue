@@ -1,33 +1,80 @@
 <template>
   <section class="view">
+    <Pasos :actual="0" />
+
     <h1>Certificado de usuario</h1>
     <p class="texto-suave">
       Genera tu par de llaves y tu certificado firmado por el administrador.
     </p>
 
+    <BannerLlaveEfimera />
+
     <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
 
-    <form class="form-certificado" @submit.prevent="generar">
-      <div class="field">
-        <label for="nombre">Nombre <span class="req">*</span></label>
-        <input id="nombre" v-model.trim="form.nombre" type="text" autocomplete="name" required />
-      </div>
+    <form class="form-certificado" novalidate @submit.prevent="alEnviar(abrirAdvertencia)">
+      <BaseField label="Nombre" requerido :error="errorVisible.nombre">
+        <template #default="{ id, errorId, helpId, invalido }">
+          <BaseInput
+            v-model="datos.nombre"
+            :id="id"
+            name="nombre"
+            type="text"
+            autocomplete="name"
+            placeholder="Ana Torres"
+            :invalido="invalido"
+            :aria-describedby="errorVisible.nombre ? errorId : helpId"
+            @blur="marcarTocado('nombre')"
+          />
+        </template>
+      </BaseField>
 
-      <div class="field">
-        <label for="organizacion">Organización <span class="req">*</span></label>
-        <input id="organizacion" v-model.trim="form.organizacion" type="text" required />
-        <span class="hint">Área o unidad del titular (ej. Ing. en Sistemas).</span>
-      </div>
+      <BaseField
+        label="Organización"
+        requerido
+        ayuda="Área o unidad del titular (ej. Ing. en Sistemas)."
+        :error="errorVisible.organizacion"
+      >
+        <template #default="{ id, errorId, helpId, invalido }">
+          <BaseInput
+            v-model="datos.organizacion"
+            :id="id"
+            name="organizacion"
+            type="text"
+            placeholder="Ing. en Sistemas"
+            :invalido="invalido"
+            :aria-describedby="errorVisible.organizacion ? errorId : helpId"
+            @blur="marcarTocado('organizacion')"
+          />
+        </template>
+      </BaseField>
 
-      <div class="field">
-        <label for="correo">Correo <span class="req">*</span></label>
-        <input id="correo" v-model.trim="form.correo" type="email" autocomplete="email" required />
-      </div>
+      <BaseField
+        label="Correo electrónico"
+        requerido
+        ayuda="Se incluirá en tu certificado."
+        :error="errorVisible.correo"
+      >
+        <template #default="{ id, errorId, helpId, invalido }">
+          <BaseInput
+            v-model="datos.correo"
+            :id="id"
+            name="correo"
+            type="email"
+            autocomplete="email"
+            placeholder="ana@empresa.com"
+            :invalido="invalido"
+            :aria-describedby="errorVisible.correo ? errorId : helpId"
+            @blur="marcarTocado('correo')"
+          />
+        </template>
+      </BaseField>
 
-      <button type="submit" class="btn btn-primario" :disabled="cargando">
-        <BaseSpinner v-if="cargando" :activo="true" />
-        {{ cargando ? 'Generando…' : 'Generar certificado' }}
-      </button>
+      <BaseButton
+        type="submit"
+        :disabled="!esValido"
+        :cargando="cargando"
+        texto="Generar certificado"
+      />
     </form>
 
     <ModalAdvertencia
@@ -45,22 +92,40 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
-import BaseAlert from '@/components/BaseAlert.vue'
-import BaseSpinner from '@/components/BaseSpinner.vue'
-import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
+import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarTresArchivos } from '@/utils/descargas'
+import Pasos from '@/components/Pasos.vue'
+import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import BaseAlert from '@/components/BaseAlert.vue'
+import BaseField from '@/components/BaseField.vue'
+import BaseInput from '@/components/BaseInput.vue'
+import BaseButton from '@/components/BaseButton.vue'
+import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
-const form = reactive({
-  nombre: '',
-  organizacion: '',
-  correo: '',
-})
+const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioValidado(
+  { nombre: '', organizacion: '', correo: '' },
+  {
+    nombre: [
+      { validar: (v) => v.trim().length >= 3, mensaje: 'El nombre debe tener al menos 3 caracteres' },
+      {
+        validar: (v) => /^[A-Za-zÁÉÍÓÚÑáéíóúñ .'-]+$/.test(v),
+        mensaje: 'El nombre solo puede contener letras y espacios',
+      },
+    ],
+    organizacion: [
+      { validar: (v) => v.trim().length > 0, mensaje: 'La organización es obligatoria' },
+    ],
+    correo: [
+      { validar: (v) => v.length > 0, mensaje: 'El correo es obligatorio' },
+      { validar: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), mensaje: 'Usa el formato nombre@dominio.com' },
+    ],
+  },
+)
 
 const cargando = ref(false)
 const modalAbierto = ref(false)
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
-// Traduce el `codigo` de la API a un mensaje entendible.
 const MENSAJES = {
   SIN_CERT_ADMIN:
     'El administrador aún no ha generado su certificado. Pídele que lo cree antes de emitir el tuyo.',
@@ -69,19 +134,11 @@ const MENSAJES = {
 
 function traducirError(error) {
   const codigo = error?.codigo
-  if (codigo && MENSAJES[codigo]) {
-    return MENSAJES[codigo]
-  }
+  if (codigo && MENSAJES[codigo]) return MENSAJES[codigo]
   return error?.message || 'Ocurrió un error al generar el certificado.'
 }
 
-function mostrarError(mensaje, tipo = 'error') {
-  alerta.tipo = tipo
-  alerta.mensaje = mensaje
-}
-
-// El submit abre la advertencia; la generación real ocurre al confirmar.
-function generar() {
+function abrirAdvertencia() {
   alerta.mensaje = ''
   modalAbierto.value = true
 }
@@ -91,16 +148,16 @@ async function confirmarGeneracion() {
   cargando.value = true
   try {
     const respuesta = await api.generarCertificadoUsuario({
-      nombre: form.nombre,
-      organizacion: form.organizacion,
-      correo: form.correo,
+      nombre: datos.nombre,
+      organizacion: datos.organizacion,
+      correo: datos.correo,
     })
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Certificado generado.'
-    // Descarga automática de los 3 archivos (base64 → .pem).
     descargarTresArchivos(respuesta?.archivos, 'usuario')
   } catch (error) {
-    mostrarError(traducirError(error))
+    alerta.tipo = 'error'
+    alerta.mensaje = traducirError(error)
   } finally {
     cargando.value = false
   }

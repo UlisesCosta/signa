@@ -98,7 +98,7 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 
 ## 1. Núcleo criptográfico · Adrik
 
-> Parámetros fijos (ver `Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`):
+> Parámetros fijos (ver "Especificación criptográfica" en el README):
 > RSA 2048, digest SHA-512, certificado con vigencia de 1825 días, firma de
 > documentos en hexadecimal (SHA-512) y los campos del DN indicados en el README.
 

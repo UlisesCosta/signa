@@ -11,14 +11,25 @@ Sistema web de firma digital interno (proyecto final de Sistemas Operativos, Tem
 
 ## Flujo general
 
-1. **Panel de administrador:** genera su llave privada, llave pública y certificado autofirmado (se descargan los tres archivos). Puede regenerarlos, con advertencia de que invalida todos los certificados de usuario emitidos.
-2. **Panel de usuario:** genera su llave privada, llave pública y certificado **firmado por el administrador**. Falla con mensaje claro si no existe certificado de administrador. Puede regenerarlos, con advertencia.
+1. **Panel de administrador:** genera su llave privada, llave pública y certificado autofirmado (se descargan los tres archivos). Solo el **certificado** (información pública) se guarda en la base de datos; la **llave privada se descarta**. Puede regenerarlos, con advertencia de que invalida todos los certificados de usuario emitidos.
+
+2. **Emisión del certificado de usuario:** el usuario genera su llave privada, llave pública y su certificado, que debe quedar **firmado por el administrador**. Como la llave privada del admin **no se almacena**, se solicita temporalmente al momento de firmar:
+
+   1. El administrador carga su llave privada (archivo).
+   2. El sistema la utiliza para firmar el certificado del usuario.
+   3. Se entrega el certificado firmado (junto con las llaves del usuario).
+   4. Se descarta la llave privada del admin de la memoria de trabajo.
+
+   Falla con mensaje claro si todavía no existe un certificado de administrador.
+
 3. **Solicitud de empleo:** el usuario llena el formulario, sube su llave privada y su certificado; el sistema firma la solicitud y guarda datos, firma y certificado.
-4. **Revisión:** el administrador ve las solicitudes y, por cada una, las dos verificaciones por separado.
+
+4. **Revisión:** el administrador ve las solicitudes y, por cada una, las dos verificaciones por separado (firma válida y cadena de confianza).
 
 ## Reglas del proyecto
 
-- **Nunca se almacena una llave privada** (ni del administrador ni de usuarios): se genera, se entrega para descarga y se descarta. Ni en BD, ni en disco, ni en logs, ni en sesión o caché.
+- **Nunca se almacena una llave privada** (ni del administrador ni de usuarios). Solo existe en memoria durante la operación que la necesita: se genera (o se carga temporalmente como archivo), se usa y se descarta. Nunca en BD, disco, logs, sesión o caché.
+- **Para firmar el certificado de un usuario**, el admin carga temporalmente su llave privada; el sistema la usa para firmar y la descarta de la memoria de trabajo al terminar.
 - **Los certificados sí se guardan**, porque son información pública.
 - **Sin inicio de sesión:** cualquiera accede al panel de administrador o al de usuario.
 - **POO real:** herencia entre clases, getters y setters sobre propiedades privadas, una responsabilidad por clase y sin lógica duplicada.
@@ -193,7 +204,7 @@ class FirmaElectronicaUser  extends FirmaElectronica   -> certificado firmado po
 
 ## Especificación criptográfica (parámetros fijos)
 
-Definida en [`Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`](Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf). Todo el criptosistema usa estos valores:
+Todo el criptosistema usa estos valores:
 
 | Parámetro | Valor |
 |---|---|
@@ -225,12 +236,13 @@ Definida en [`Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`](Guia-Creaci
 |---|---|
 | `GET /api/admin/estado` | Indica si existe certificado de administrador |
 | `POST /api/admin/certificado` | Genera o regenera llaves y certificado autofirmado; devuelve los 3 archivos |
-| `POST /api/usuarios/certificado` | Genera llaves y certificado firmado por el admin; error `SIN_CERT_ADMIN` si no hay certificado de admin |
+| `POST /api/usuarios/certificado` | Genera llaves y certificado firmado por el admin (recibe la llave privada del admin como archivo, que se usa y descarta); error `SIN_CERT_ADMIN` si no hay certificado de admin |
 | `POST /api/solicitudes` | Recibe datos, llave privada (archivo) y certificado (archivo); firma y guarda |
 | `GET /api/solicitudes` | Lista solicitudes con sus dos verificaciones |
 
 - Los 3 archivos se devuelven en JSON con el contenido en base64 y el frontend dispara las tres descargas.
 - Los archivos subidos viajan como `FormData`. Para leer una llave subida se usa el contenido del request, nunca `store()`.
+- La llave privada del admin (al emitir un certificado de usuario) y la llave privada del usuario (al firmar una solicitud) viajan como archivo, se usan en memoria y se descartan: nunca se guardan ni se escriben a disco.
 - Con `fetch`: no fijar `Content-Type` a mano en `FormData`, y revisar `response.ok` porque `fetch` no lanza error en 4xx/5xx.
 - Documentación interactiva: http://localhost:8000/docs/api (con el backend corriendo).
 
@@ -240,6 +252,8 @@ Definida en [`Guia-Creacion-y-Verificacion-de-Certificados-PKI.pdf`](Guia-Creaci
 - `certificado`: id, tipo (admin/usuario), PEM del certificado, llave pública PEM, huella (SHA-512), fecha, id del emisor, id del usuario, vigente.
 - `usuario`: id, nombre, organización, correo, fecha.
 - `solicitud_empleo`: id, id de usuario, datos, firma (hex SHA-512), id de certificado adjunto, fecha.
+
+Ninguna tabla guarda llaves privadas: solo certificados (PEM) y llaves públicas, que son información pública. La llave privada existe únicamente en memoria durante la operación que la usa, y se descarta al terminar.
 
 Regenerar el certificado de administrador marca el anterior como no vigente: las solicitudes viejas deben mostrar que su certificado ya no fue emitido por el administrador vigente.
 

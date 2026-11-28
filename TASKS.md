@@ -79,7 +79,7 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 - [x] **T0.6** Formato de errores unificado en el manejador de excepciones y CORS en `config/cors.php` · Depende de: T0.3
 
 ### 0.3 Base de datos
-- [ ] **T0.7** `database/schema.sql` (tablas, llaves y relaciones) y diagrama EER · Depende de: T0.1
+- [x] **T0.7** `database/schema.sql` (tablas, llaves y relaciones) y diagrama EER · Depende de: T0.1
 - [ ] **T0.8** Modelos Eloquent y repositorios vacíos (`AdminRepository`, `UsuarioRepository`, `SolicitudRepository`) · Depende de: T0.3 y T0.7
 
 ### 0.4 Frontend base

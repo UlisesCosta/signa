@@ -86,7 +86,7 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 - [x] **T0.9** Proyecto Vue 3 + Vite en `frontend/` con Vue Router y las 4 áreas: administrador, usuario, solicitud de empleo y revisión · Depende de: T0.1
 - [x] **T0.10** Layout, navegación y estilos globales · Depende de: T0.9
 - [x] **T0.11** Componentes compartidos: alertas, spinner, modal de advertencia y utilería para disparar descargas de archivos · Depende de: T0.9
-- [ ] **T0.12** Cliente API con `fetch` en `services/api.js` (revisa `response.ok`, interpreta el formato de error) y mocks en `mocks/` · Depende de: T0.9 y T0.5 (formato del contrato)
+- [x] **T0.12** Cliente API con `fetch` en `services/api.js` (revisa `response.ok`, interpreta el formato de error) y mocks en `mocks/` · Depende de: T0.9 y T0.5 (formato del contrato)
 
 ### 0.5 Docker base
 - [ ] **T0.13** Dockerfiles y `docker-compose.yml` con `db` (carga `schema.sql`), `backend` y `frontend` · Depende de: T0.3, T0.7 y T0.9

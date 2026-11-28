@@ -1,11 +1,72 @@
 <template>
   <section class="view">
-    <h1>Panel de usuario</h1>
-    <p>Obtiene un certificado firmado por el administrador.</p>
-    <!-- La interfaz real se implementa en T5.2 (Alexis). -->
+    <h1>Certificado de usuario</h1>
+    <p class="texto-suave">
+      Genera tu par de llaves y tu certificado firmado por el administrador.
+    </p>
+
+    <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
+
+    <form class="form-certificado" @submit.prevent="generar">
+      <div class="field">
+        <label for="nombre">Nombre <span class="req">*</span></label>
+        <input id="nombre" v-model.trim="form.nombre" type="text" autocomplete="name" required />
+      </div>
+
+      <div class="field">
+        <label for="organizacion">Organización <span class="req">*</span></label>
+        <input id="organizacion" v-model.trim="form.organizacion" type="text" required />
+        <span class="hint">Área o unidad del titular (ej. Ing. en Sistemas).</span>
+      </div>
+
+      <div class="field">
+        <label for="correo">Correo <span class="req">*</span></label>
+        <input id="correo" v-model.trim="form.correo" type="email" autocomplete="email" required />
+      </div>
+
+      <button type="submit" class="btn btn-primario" :disabled="cargando">
+        <BaseSpinner v-if="cargando" :activo="true" />
+        {{ cargando ? 'Generando…' : 'Generar certificado' }}
+      </button>
+    </form>
   </section>
 </template>
 
 <script setup>
-// Lógica del panel de usuario: T5.2 (Alexis).
+import { reactive, ref } from 'vue'
+import { api } from '@/services/api'
+import BaseAlert from '@/components/BaseAlert.vue'
+import BaseSpinner from '@/components/BaseSpinner.vue'
+
+const form = reactive({
+  nombre: '',
+  organizacion: '',
+  correo: '',
+})
+
+const cargando = ref(false)
+const alerta = reactive({ mensaje: '', tipo: 'info' })
+
+function mostrarError(mensaje, tipo = 'error') {
+  alerta.tipo = tipo
+  alerta.mensaje = mensaje
+}
+
+async function generar() {
+  alerta.mensaje = ''
+  cargando.value = true
+  try {
+    const respuesta = await api.generarCertificadoUsuario({
+      nombre: form.nombre,
+      organizacion: form.organizacion,
+      correo: form.correo,
+    })
+    alerta.tipo = 'exito'
+    alerta.mensaje = respuesta?.mensaje || 'Certificado generado.'
+  } catch (error) {
+    mostrarError(error?.message || 'Ocurrió un error al generar el certificado.')
+  } finally {
+    cargando.value = false
+  }
+}
 </script>

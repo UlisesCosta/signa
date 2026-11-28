@@ -92,7 +92,7 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 - [x] **T0.13** Dockerfiles y `docker-compose.yml` con `db` (carga `schema.sql`), `backend` y `frontend` · Depende de: T0.3, T0.7 y T0.9
 
 ### 0.6 Cierre de la fase
-- [ ] **T0.14** Subir todo a `main` y avisar al equipo · Depende de: T0.1 a T0.13
+- [x] **T0.14** Subir todo a `main` y avisar al equipo · Depende de: T0.1 a T0.13
 
 ---
 

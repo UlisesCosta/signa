@@ -20,19 +20,24 @@ class UsuarioController extends Controller
      * Genera las llaves del usuario y su certificado firmado por el admin.
      * Devuelve los tres archivos en base64.
      *
-     * Contrato de respuesta (éxito):
-     *   {
-     *     "ok": true,
-     *     "archivos": {
-     *       "llave_privada": "<base64>",
-     *       "llave_publica": "<base64>",
-     *       "certificado": "<base64>"
-     *     },
-     *     "mensaje": "..."
-     *   }
+     * @bodyParam nombre string required Nombre del usuario. Example: María López
+     * @bodyParam organizacion string required Organización. Example: ACME
+     * @bodyParam correo string required Correo electrónico. Example: maria@acme.com
      *
-     * Contrato de error (sin certificado de admin):
-     *   { "ok": false, "codigo": "SIN_CERT_ADMIN", "mensaje": "..." }
+     * @response {
+     *   "ok": true,
+     *   "archivos": {
+     *     "llave_privada": "<base64>",
+     *     "llave_publica": "<base64>",
+     *     "certificado": "<base64>"
+     *   },
+     *   "mensaje": "Certificado de usuario generado."
+     * }
+     * @response 400 {
+     *   "ok": false,
+     *   "codigo": "SIN_CERT_ADMIN",
+     *   "mensaje": "No existe certificado de administrador."
+     * }
      *
      * Implementación real: T2.1 a T2.4 (Adrik).
      */

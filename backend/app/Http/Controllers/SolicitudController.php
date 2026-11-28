@@ -21,20 +21,19 @@ class SolicitudController extends Controller
      *   1. firma válida contra el certificado adjunto
      *   2. certificado emitido por el administrador vigente
      *
-     * Contrato de respuesta:
-     *   {
-     *     "ok": true,
-     *     "solicitudes": [
-     *       {
-     *         "id": 1,
-     *         "usuario": "...",
-     *         "datos": {...},
-     *         "fecha": "...",
-     *         "firma_valida": true,
-     *         "cadena_valida": true
-     *       }
-     *     ]
-     *   }
+     * @response {
+     *   "ok": true,
+     *   "solicitudes": [
+     *     {
+     *       "id": 1,
+     *       "usuario": "María López",
+     *       "datos": { "puesto": "Desarrolladora backend" },
+     *       "fecha": "2026-11-27T09:30:00",
+     *       "firma_valida": true,
+     *       "cadena_valida": true
+     *     }
+     *   ]
+     * }
      *
      * Implementación real: T3.5 (Ulises), con VerificadorCadena (T1.5 de Adrik).
      */
@@ -53,12 +52,20 @@ class SolicitudController extends Controller
      * Recibe datos del formulario, la llave privada (archivo) y el certificado
      * (archivo) como FormData. Firma la solicitud y guarda datos, firma y certificado.
      *
-     * Contrato de respuesta:
-     *   {
-     *     "ok": true,
-     *     "solicitud": { "id": 1, "fecha": "..." },
-     *     "mensaje": "..."
-     *   }
+     * @bodyParam datos array required Datos del formulario de solicitud.
+     * @bodyParam llave_privada file required Archivo de llave privada (.pem).
+     * @bodyParam certificado file required Archivo de certificado (.pem).
+     *
+     * @response 201 {
+     *   "ok": true,
+     *   "solicitud": { "id": 1, "fecha": "2026-11-27T09:30:00" },
+     *   "mensaje": "Solicitud firmada y guardada."
+     * }
+     * @response 400 {
+     *   "ok": false,
+     *   "codigo": "VALIDACION",
+     *   "mensaje": "Datos inválidos."
+     * }
      *
      * Implementación real: T4.1 a T4.3 (Alexis).
      */

@@ -19,8 +19,10 @@ class AdminController extends Controller
      *
      * Indica si ya existe un certificado de administrador.
      *
-     * Contrato de respuesta:
-     *   { "ok": true, "existe": false }
+     * @response {
+     *   "ok": true,
+     *   "existe": false
+     * }
      *
      * Implementación real: T3.2 (Ulises), usando AdminRepository.
      */
@@ -39,16 +41,19 @@ class AdminController extends Controller
      * Genera (o regenera) las llaves y el certificado autofirmado del admin.
      * Devuelve los tres archivos en base64: llave privada, llave pública y certificado.
      *
-     * Contrato de respuesta:
-     *   {
-     *     "ok": true,
-     *     "archivos": {
-     *       "llave_privada": "<base64>",
-     *       "llave_publica": "<base64>",
-     *       "certificado": "<base64>"
-     *     },
-     *     "mensaje": "..."
-     *   }
+     * @bodyParam nombre string required Nombre del administrador. Example: Juan Pérez
+     * @bodyParam organizacion string required Organización. Example: ACME
+     * @bodyParam correo string required Correo electrónico. Example: admin@acme.com
+     *
+     * @response {
+     *   "ok": true,
+     *   "archivos": {
+     *     "llave_privada": "<base64>",
+     *     "llave_publica": "<base64>",
+     *     "certificado": "<base64>"
+     *   },
+     *   "mensaje": "Certificado de administrador generado."
+     * }
      *
      * Implementación real: T3.3 (Ulises), usando FirmaElectronicaAdmin (T1.2 de Adrik).
      */

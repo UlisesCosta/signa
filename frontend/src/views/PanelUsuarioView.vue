@@ -48,6 +48,7 @@ import { api } from '@/services/api'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseSpinner from '@/components/BaseSpinner.vue'
 import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
+import { descargarTresArchivos } from '@/utils/descargas'
 
 const form = reactive({
   nombre: '',
@@ -81,6 +82,8 @@ async function confirmarGeneracion() {
     })
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Certificado generado.'
+    // Descarga automática de los 3 archivos (base64 → .pem).
+    descargarTresArchivos(respuesta?.archivos, 'usuario')
   } catch (error) {
     mostrarError(error?.message || 'Ocurrió un error al generar el certificado.')
   } finally {

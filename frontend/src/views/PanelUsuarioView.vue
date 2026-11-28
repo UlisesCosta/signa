@@ -1,7 +1,5 @@
 <template>
   <section class="view">
-    <Pasos :actual="0" />
-
     <h1>Certificado de usuario</h1>
     <p class="texto-suave">
       Genera tu par de llaves y tu certificado firmado por el administrador.
@@ -94,7 +92,6 @@ import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarTresArchivos } from '@/utils/descargas'
-import Pasos from '@/components/Pasos.vue'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'

@@ -1,7 +1,5 @@
 <template>
   <section class="view">
-    <Pasos :actual="1" />
-
     <h1>Solicitud de empleo</h1>
     <p class="texto-suave">
       Completa el formulario, adjunta tu llave privada y tu certificado, y firma la solicitud.
@@ -100,7 +98,6 @@
 import { computed, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
-import Pasos from '@/components/Pasos.vue'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'

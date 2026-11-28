@@ -1,4 +1,4 @@
-# Signa 
+# Signa
 
 Sistema web de firma digital interno (proyecto final de Sistemas Operativos, Tema VI). Un **administrador** actúa como autoridad certificadora, los **usuarios** obtienen certificados firmados por él y **firman solicitudes de empleo**. El administrador revisa cada solicitud y verifica dos cosas por separado:
 
@@ -29,25 +29,145 @@ Sistema web de firma digital interno (proyecto final de Sistemas Operativos, Tem
 
 | Capa | Tecnología |
 |---|---|
-| Backend (API REST) | Laravel (PHP 8.2+), Eloquent, extensión OpenSSL de PHP |
+| Backend (API REST) | Laravel (PHP 8.3+), Eloquent, extensión OpenSSL de PHP |
 | Frontend | Vue 3 + Vite, Vue Router, `fetch` nativo (sin Axios) |
 | Base de datos | MySQL |
 | Despliegue | Docker + docker-compose (`db`, `backend`, `frontend`) |
+| Documentación de API | OpenAPI / Swagger UI (Scramble) |
+
+## Requisitos previos
+
+Para correr el proyecto **sin Docker** necesitás:
+
+| Herramienta | Versión | Extensión / nota |
+|---|---|---|
+| PHP | 8.3+ | Extensiones: `openssl`, `pdo_mysql`, `mbstring`, `tokenizer`, `xml`, `ctype`, `json`, `curl` |
+| Composer | 2.x | Gestor de dependencias de PHP |
+| Node.js | 20+ | Incluye `npm` |
+| MySQL | 8.x | Base de datos |
+
+Verificá que están instalados:
+
+```bash
+php -v
+composer -V
+node -v && npm -v
+mysql --version
+```
+
+## Instalación y ejecución (sin Docker)
+
+Hay tres archivos `.env.example` (uno por contexto). Copiá cada uno a su `.env` correspondiente:
+
+| Archivo | Para qué | Variables |
+|---|---|---|
+| `backend/.env.example` | Configuración de Laravel | `APP_*`, `DB_*`, drivers |
+| `frontend/.env.example` | Variables de Vite | `VITE_API_URL`, `VITE_USE_MOCKS` |
+| `.env.example` (raíz) | Variables de docker-compose | `MYSQL_*` (solo si usás Docker) |
+
+### 1. Backend (Laravel)
+
+```bash
+cd backend
+composer install
+cp .env.example .env          # en Windows: copy .env.example .env
+php artisan key:generate
+```
+
+Editá `backend/.env` y configurá tu conexión a MySQL (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).
+
+### 2. Base de datos (MySQL)
+
+Creá la base de datos y un usuario (o usá uno que ya tengas):
+
+```sql
+CREATE DATABASE signa CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'signa'@'localhost' IDENTIFIED BY 'signa';
+GRANT ALL PRIVILEGES ON signa.* TO 'signa'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Con las credenciales ya en `.env`, corré las migraciones:
+
+```bash
+php artisan migrate
+```
+
+> El esquema también está en [`database/schema.sql`](database/schema.sql) y su diagrama EER en [`database/diagrama-eer.md`](database/diagrama-eer.md).
+
+### 3. Frontend (Vue 3 + Vite)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env          # opcional: poné VITE_USE_MOCKS=true para trabajar sin backend
+npm run dev
+```
+
+### 4. Levantar los servicios
+
+En **dos terminales**:
+
+```bash
+# Terminal 1 — backend (API en http://localhost:8000)
+cd backend
+php artisan serve
+
+# Terminal 2 — frontend (app en http://localhost:5173)
+cd frontend
+npm run dev
+```
+
+Abrí http://localhost:5173. En desarrollo, Vite proxea `/api` al backend automáticamente.
+
+### 5. Documentación de la API (Swagger)
+
+Con el backend corriendo, la documentación OpenAPI está en:
+
+- Swagger UI: http://localhost:8000/docs/api
+- JSON: http://localhost:8000/docs/api.json
+
+Se autogenera desde los controladores (Scramble) y se regenera sola al cambiar el código.
+
+## Comandos resumidos (orden)
+
+```bash
+# 1. Backend
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+
+# 2. Base de datos (una sola vez)
+#    (creá la BD y el usuario, luego)
+php artisan migrate
+
+# 3. Frontend
+cd ../frontend
+npm install
+cp .env.example .env
+
+# 4. Correr (dos terminales)
+#    T1: cd backend && php artisan serve
+#    T2: cd frontend && npm run dev
+```
 
 ## Estructura del repositorio (monorepo)
 
 ```
-notario-digital/
+signa/
 ├── backend/                      Laravel
 │   ├── app/Firma/                FirmaElectronica, FirmaElectronicaAdmin, FirmaElectronicaUser, VerificadorCadena
 │   ├── app/Models/               Administrador, Usuario, Certificado, SolicitudEmpleo
 │   ├── app/Repositories/         AdminRepository, UsuarioRepository, SolicitudRepository
 │   ├── app/Http/Controllers/     AdminController, UsuarioController, SolicitudController
+│   ├── app/Exceptions/           ApiException (formato unificado de errores)
+│   ├── database/migrations/      migraciones del esquema
 │   └── routes/api.php
 ├── frontend/                     Vue 3 + Vite
-│   └── src/                      views/, components/, router/, services/api.js, mocks/
-├── database/                     schema.sql, diagrama EER
-├── docker/                       Dockerfiles y configuración de Nginx
+│   └── src/                      views/, components/, router/, services/api.js, mocks/, utils/
+├── database/                     schema.sql, diagrama-eer.md
+├── docker/                       Dockerfiles y configuración de Nginx/Supervisor
 ├── docker-compose.yml
 ├── docs/                         reporte
 ├── README.md
@@ -69,7 +189,7 @@ class FirmaElectronicaAdmin extends FirmaElectronica   -> certificado autofirmad
 class FirmaElectronicaUser  extends FirmaElectronica   -> certificado firmado por el admin
 ```
 
-`VerificadorCadena` valida la firma contra el certificado adjunto y que ese certificado fue emitido por el administrador (`openssl_x509_verify`). Los controladores solo reciben la petición, llaman al servicio y devuelven JSON.
+`VerificadorCadena` valida la firma contra el certificado adjunto y que ese certificado fue emitido por el administrador (`openssl_x509_verify`). Los controladores solo reciben la petición, llaman al repositorio/servicio y devuelven JSON.
 
 ## API
 
@@ -84,15 +204,31 @@ class FirmaElectronicaUser  extends FirmaElectronica   -> certificado firmado po
 - Los 3 archivos se devuelven en JSON con el contenido en base64 y el frontend dispara las tres descargas.
 - Los archivos subidos viajan como `FormData`. Para leer una llave subida se usa el contenido del request, nunca `store()`.
 - Con `fetch`: no fijar `Content-Type` a mano en `FormData`, y revisar `response.ok` porque `fetch` no lanza error en 4xx/5xx.
+- Documentación interactiva: http://localhost:8000/docs/api (con el backend corriendo).
 
 ## Base de datos (mínimo)
 
 - `administrador`: id, nombre, organización, correo, fecha (sin llave privada).
-- `certificado`: id, tipo (admin/usuario), PEM del certificado, llave pública PEM, huella, fecha, id del emisor, vigente.
-- `usuario`: id, nombre, organización, correo, id de certificado.
+- `certificado`: id, tipo (admin/usuario), PEM del certificado, llave pública PEM, huella, fecha, id del emisor, id del usuario, vigente.
+- `usuario`: id, nombre, organización, correo, fecha.
 - `solicitud_empleo`: id, id de usuario, datos, firma, id de certificado adjunto, fecha.
 
 Regenerar el certificado de administrador marca el anterior como no vigente: las solicitudes viejas deben mostrar que su certificado ya no fue emitido por el administrador vigente.
+
+## Docker (opcional, para el despliegue final)
+
+El proyecto incluye `docker-compose.yml` con tres servicios (`db`, `backend`, `frontend`). Se usa al final, cuando se decida montar todo junto:
+
+```bash
+cp .env.example .env           # en la raíz: variables de docker-compose
+docker compose up --build
+```
+
+- `db`: MySQL 8, carga `database/schema.sql` al inicializar.
+- `backend`: Laravel servido por Nginx + PHP-FPM (http://localhost:8000).
+- `frontend`: build de Vue servido por Nginx, con proxy de `/api` al backend (http://localhost:8080).
+
+Las contraseñas se leen de `.env` (raíz), no están hardcodeadas en el compose.
 
 ## Entregables
 

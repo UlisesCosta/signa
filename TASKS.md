@@ -83,7 +83,7 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 - [x] **T0.8** Modelos Eloquent y repositorios vacíos (`AdminRepository`, `UsuarioRepository`, `SolicitudRepository`) · Depende de: T0.3 y T0.7
 
 ### 0.4 Frontend base
-- [ ] **T0.9** Proyecto Vue 3 + Vite en `frontend/` con Vue Router y las 4 áreas: administrador, usuario, solicitud de empleo y revisión · Depende de: T0.1
+- [x] **T0.9** Proyecto Vue 3 + Vite en `frontend/` con Vue Router y las 4 áreas: administrador, usuario, solicitud de empleo y revisión · Depende de: T0.1
 - [ ] **T0.10** Layout, navegación y estilos globales · Depende de: T0.9
 - [ ] **T0.11** Componentes compartidos: alertas, spinner, modal de advertencia y utilería para disparar descargas de archivos · Depende de: T0.9
 - [ ] **T0.12** Cliente API con `fetch` en `services/api.js` (revisa `response.ok`, interpreta el formato de error) y mocks en `mocks/` · Depende de: T0.9 y T0.5 (formato del contrato)

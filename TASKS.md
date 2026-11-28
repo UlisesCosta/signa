@@ -69,11 +69,11 @@ Cuellos de botella: **Ulises** (sección 0 bloquea a todos) y **Adrik** (T1.1, T
 Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma sección.
 
 ### 0.1 Repositorio
-- [ ] **T0.1** Crear repositorio Git público y la estructura de carpetas del monorepo · Depende de: nada
-- [ ] **T0.2** `.gitignore` (Laravel, Node, Docker, `.env`) y convención de ramas por persona (`feat/...`, PR hacia `main`) · Depende de: T0.1
+- [x] **T0.1** Crear repositorio Git público y la estructura de carpetas del monorepo · Depende de: nada
+- [x] **T0.2** `.gitignore` (Laravel, Node, Docker, `.env`) y convención de ramas por persona (`feat/...`, PR hacia `main`) · Depende de: T0.1
 
 ### 0.2 Backend base
-- [ ] **T0.3** Crear proyecto Laravel en `backend/`, con `.env.example` y conexión a MySQL · Depende de: T0.1
+- [x] **T0.3** Crear proyecto Laravel en `backend/`, con `.env.example` y conexión a MySQL · Depende de: T0.1
 - [x] **T0.4** Clases base en `app/Firma/`: `FirmaElectronica` (abstracta), `FirmaElectronicaAdmin`, `FirmaElectronicaUser` y `VerificadorCadena`, con propiedades privadas, getters/setters y firmas de métodos (pendientes lanzan `BadMethodCallException`) · Depende de: T0.3
 - [x] **T0.5** Rutas en `routes/api.php` y controladores (`AdminController`, `UsuarioController`, `SolicitudController`) con respuestas simuladas según el contrato · Depende de: T0.3
 - [x] **T0.6** Formato de errores unificado en el manejador de excepciones y CORS en `config/cors.php` · Depende de: T0.3

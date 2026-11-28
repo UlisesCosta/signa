@@ -1,0 +1,58 @@
+# ============================================================
+# Signa — .gitignore del monorepo
+# backend/ (Laravel) y frontend/ (Vue+Vite) traen su propio
+# .gitignore generado por el scaffolding.
+# ============================================================
+
+# ----- Agente / caché local (no es parte del proyecto) -----
+.atl/
+
+# ----- Entorno -----
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# ----- OS -----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ----- Editores / IDE -----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ----- Logs -----
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ----- Backend (Laravel) -----
+backend/vendor/
+backend/node_modules/
+backend/public/build/
+backend/public/hot
+backend/public/storage/
+backend/storage/
+backend/.phpunit.result.cache
+backend/.phpunit.cache/
+backend/phpunit.xml
+backend/composer.phar
+backend/.env
+
+# ----- Frontend (Vue 3 + Vite) -----
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/*.local
+
+# ----- Docker -----
+docker/db/data/
+docker/volumes/
+*.pid

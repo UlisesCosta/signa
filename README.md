@@ -215,6 +215,8 @@ class FirmaElectronicaUser  extends FirmaElectronica   -> certificado firmado po
 
 Regenerar el certificado de administrador marca el anterior como no vigente: las solicitudes viejas deben mostrar que su certificado ya no fue emitido por el administrador vigente.
 
+Documentación del esquema y del flujo: [`database/diagrama-eer.md`](database/diagrama-eer.md) (modelo EER) y [`database/flujo-bd.md`](database/flujo-bd.md) (flujo, tablas y ejemplo completo).
+
 ## Docker (opcional, para el despliegue final)
 
 El proyecto incluye `docker-compose.yml` con tres servicios (`db`, `backend`, `frontend`). Se usa al final, cuando se decida montar todo junto:

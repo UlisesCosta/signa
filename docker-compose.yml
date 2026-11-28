@@ -4,17 +4,17 @@ services:
     container_name: signa-db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: signa
-      MYSQL_USER: signa
-      MYSQL_PASSWORD: signa
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-signa}
+      MYSQL_USER: ${MYSQL_USER:-signa}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env (cp .env.example .env)}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env (cp .env.example .env)}
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -34,9 +34,9 @@ services:
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: "3306"
-      DB_DATABASE: signa
-      DB_USERNAME: signa
-      DB_PASSWORD: signa
+      DB_DATABASE: ${MYSQL_DATABASE:-signa}
+      DB_USERNAME: ${MYSQL_USER:-signa}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env (cp .env.example .env)}
     volumes:
       - ./backend:/var/www
     ports:

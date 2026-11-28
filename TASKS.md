@@ -80,7 +80,7 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 
 ### 0.3 Base de datos
 - [x] **T0.7** `database/schema.sql` (tablas, llaves y relaciones) y diagrama EER · Depende de: T0.1
-- [ ] **T0.8** Modelos Eloquent y repositorios vacíos (`AdminRepository`, `UsuarioRepository`, `SolicitudRepository`) · Depende de: T0.3 y T0.7
+- [x] **T0.8** Modelos Eloquent y repositorios vacíos (`AdminRepository`, `UsuarioRepository`, `SolicitudRepository`) · Depende de: T0.3 y T0.7
 
 ### 0.4 Frontend base
 - [ ] **T0.9** Proyecto Vue 3 + Vite en `frontend/` con Vue Router y las 4 áreas: administrador, usuario, solicitud de empleo y revisión · Depende de: T0.1

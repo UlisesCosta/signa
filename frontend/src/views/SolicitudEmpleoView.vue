@@ -1,103 +1,138 @@
 <template>
   <section class="view">
+    <Pasos :actual="1" />
+
     <h1>Solicitud de empleo</h1>
     <p class="texto-suave">
       Completa el formulario, adjunta tu llave privada y tu certificado, y firma la solicitud.
     </p>
 
+    <BannerLlaveEfimera />
+
     <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
 
-    <form class="form-solicitud" @submit.prevent="enviar">
-      <div class="field">
-        <label for="puesto">Puesto <span class="req">*</span></label>
-        <input id="puesto" v-model.trim="form.puesto" type="text" required />
-      </div>
+    <form novalidate @submit.prevent="alEnviar(enviar)">
+      <h2 class="bloque-titulo">Datos de la solicitud</h2>
+
+      <BaseField label="Puesto" requerido :error="errorVisible.puesto">
+        <template #default="{ id, errorId, invalido }">
+          <BaseInput
+            v-model="datos.puesto"
+            :id="id"
+            name="puesto"
+            type="text"
+            placeholder="Desarrollador backend"
+            :invalido="invalido"
+            :aria-describedby="errorVisible.puesto ? errorId : undefined"
+            @blur="marcarTocado('puesto')"
+          />
+        </template>
+      </BaseField>
+
+      <BaseField label="Empresa" requerido :error="errorVisible.empresa">
+        <template #default="{ id, errorId, invalido }">
+          <BaseInput
+            v-model="datos.empresa"
+            :id="id"
+            name="empresa"
+            type="text"
+            placeholder="ACME"
+            :invalido="invalido"
+            :aria-describedby="errorVisible.empresa ? errorId : undefined"
+            @blur="marcarTocado('empresa')"
+          />
+        </template>
+      </BaseField>
+
+      <BaseField label="Experiencia" requerido :error="errorVisible.experiencia">
+        <template #default="{ id, errorId, invalido }">
+          <BaseTextarea
+            v-model="datos.experiencia"
+            :id="id"
+            name="experiencia"
+            :rows="3"
+            placeholder="3 años desarrollando APIs en Laravel…"
+            :invalido="invalido"
+            :aria-describedby="errorVisible.experiencia ? errorId : undefined"
+            @blur="marcarTocado('experiencia')"
+          />
+        </template>
+      </BaseField>
+
+      <BaseField label="Mensaje (opcional)">
+        <template #default="{ id }">
+          <BaseTextarea v-model="datos.mensaje" :id="id" name="mensaje" :rows="2" />
+        </template>
+      </BaseField>
+
+      <h2 class="bloque-titulo">Tus credenciales</h2>
 
       <div class="field">
-        <label for="empresa">Empresa <span class="req">*</span></label>
-        <input id="empresa" v-model.trim="form.empresa" type="text" required />
-      </div>
-
-      <div class="field">
-        <label for="experiencia">Experiencia <span class="req">*</span></label>
-        <textarea id="experiencia" v-model.trim="form.experiencia" rows="3" required></textarea>
-      </div>
-
-      <div class="field">
-        <label for="mensaje">Mensaje (opcional)</label>
-        <textarea id="mensaje" v-model.trim="form.mensaje" rows="2"></textarea>
-      </div>
-
-      <div class="field">
-        <label for="llavePrivada">Llave privada <span class="req">*</span></label>
-        <input
-          id="llavePrivada"
-          ref="inputLlave"
-          type="file"
+        <label>Llave privada <span class="req">*</span></label>
+        <BaseFileDrop
+          v-model="llavePrivada"
           accept=".pem,.key"
-          required
-          @change="onLlave"
+          titulo="Arrastra tu llave privada o haz clic para elegirla"
+          ayuda="Se usará al firmar y se descartará."
         />
-        <span class="hint">Tu archivo de llave privada (.pem). Solo se usa para firmar y no se almacena.</span>
       </div>
 
       <div class="field">
-        <label for="certificado">Certificado <span class="req">*</span></label>
-        <input
-          id="certificado"
-          ref="inputCert"
-          type="file"
+        <label>Certificado <span class="req">*</span></label>
+        <BaseFileDrop
+          v-model="certificado"
           accept=".pem,.crt,.cer"
-          required
-          @change="onCertificado"
+          titulo="Arrastra tu certificado o haz clic para elegirlo"
         />
-        <span class="hint">Tu certificado (.pem) firmado por el administrador.</span>
       </div>
 
-      <button type="submit" class="btn btn-primario" :disabled="cargando">
-        <BaseSpinner v-if="cargando" :activo="true" />
-        {{ cargando ? 'Firmando…' : 'Firmar y enviar' }}
-      </button>
+      <BaseButton
+        type="submit"
+        :disabled="!esValido || !credencialesListas"
+        :cargando="cargando"
+        texto="Firmar y enviar"
+      />
     </form>
   </section>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { api } from '@/services/api'
+import { useFormularioValidado } from '@/composables/useFormularioValidado'
+import Pasos from '@/components/Pasos.vue'
+import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
-import BaseSpinner from '@/components/BaseSpinner.vue'
+import BaseField from '@/components/BaseField.vue'
+import BaseInput from '@/components/BaseInput.vue'
+import BaseTextarea from '@/components/BaseTextarea.vue'
+import BaseButton from '@/components/BaseButton.vue'
+import BaseFileDrop from '@/components/BaseFileDrop.vue'
 
-const form = reactive({
-  puesto: '',
-  empresa: '',
-  experiencia: '',
-  mensaje: '',
-})
+const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioValidado(
+  { puesto: '', empresa: '', experiencia: '', mensaje: '' },
+  {
+    puesto: [{ validar: (v) => v.trim().length > 0, mensaje: 'El puesto es obligatorio' }],
+    empresa: [{ validar: (v) => v.trim().length > 0, mensaje: 'La empresa es obligatoria' }],
+    experiencia: [
+      { validar: (v) => v.trim().length > 0, mensaje: 'Describe tu experiencia' },
+    ],
+  },
+)
 
-// Archivos subidos (no se persisten; solo viajan en el FormData).
 const llavePrivada = ref(null)
 const certificado = ref(null)
 const cargando = ref(false)
-const inputLlave = ref(null)
-const inputCert = ref(null)
-
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
-function onLlave(evento) {
-  llavePrivada.value = evento.target.files?.[0] ?? null
-}
-
-function onCertificado(evento) {
-  certificado.value = evento.target.files?.[0] ?? null
-}
+const credencialesListas = computed(() => Boolean(llavePrivada.value && certificado.value))
 
 function datosFormulario() {
   return {
-    puesto: form.puesto,
-    empresa: form.empresa,
-    experiencia: form.experiencia,
-    ...(form.mensaje ? { mensaje: form.mensaje } : {}),
+    puesto: datos.puesto,
+    empresa: datos.empresa,
+    experiencia: datos.experiencia,
+    ...(datos.mensaje ? { mensaje: datos.mensaje } : {}),
   }
 }
 
@@ -105,18 +140,15 @@ async function enviar() {
   alerta.mensaje = ''
   const formData = new FormData()
   formData.append('datos', JSON.stringify(datosFormulario()))
-  if (llavePrivada.value) {
-    formData.append('llave_privada', llavePrivada.value)
-  }
-  if (certificado.value) {
-    formData.append('certificado', certificado.value)
-  }
+  formData.append('llave_privada', llavePrivada.value)
+  formData.append('certificado', certificado.value)
+
   cargando.value = true
   try {
     const respuesta = await api.crearSolicitud(formData)
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Solicitud firmada y guardada.'
-    limpiarFormulario()
+    limpiar()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = error?.message || 'Ocurrió un error al enviar la solicitud.'
@@ -125,14 +157,23 @@ async function enviar() {
   }
 }
 
-function limpiarFormulario() {
-  form.puesto = ''
-  form.empresa = ''
-  form.experiencia = ''
-  form.mensaje = ''
+function limpiar() {
+  datos.puesto = ''
+  datos.empresa = ''
+  datos.experiencia = ''
+  datos.mensaje = ''
   llavePrivada.value = null
   certificado.value = null
-  if (inputLlave.value) inputLlave.value.value = ''
-  if (inputCert.value) inputCert.value.value = ''
 }
 </script>
+
+<style scoped>
+.bloque-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-tinta-suave);
+  margin: var(--esp-6) 0 var(--esp-3);
+}
+</style>

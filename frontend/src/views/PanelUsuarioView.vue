@@ -29,6 +29,16 @@
         {{ cargando ? 'Generando…' : 'Generar certificado' }}
       </button>
     </form>
+
+    <ModalAdvertencia
+      :abierto="modalAbierto"
+      titulo="¿Regenerar tu certificado?"
+      mensaje="Si generas un nuevo certificado, las firmas hechas con el par de llaves anterior dejarán de verificarse. Esta acción no se puede deshacer."
+      texto-confirmar="Sí, generar"
+      texto-cancelar="Cancelar"
+      @confirmar="confirmarGeneracion"
+      @cancelar="modalAbierto = false"
+    />
   </section>
 </template>
 
@@ -37,6 +47,7 @@ import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseSpinner from '@/components/BaseSpinner.vue'
+import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
 const form = reactive({
   nombre: '',
@@ -45,6 +56,7 @@ const form = reactive({
 })
 
 const cargando = ref(false)
+const modalAbierto = ref(false)
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
 function mostrarError(mensaje, tipo = 'error') {
@@ -52,8 +64,14 @@ function mostrarError(mensaje, tipo = 'error') {
   alerta.mensaje = mensaje
 }
 
-async function generar() {
+// El submit abre la advertencia; la generación real ocurre al confirmar.
+function generar() {
   alerta.mensaje = ''
+  modalAbierto.value = true
+}
+
+async function confirmarGeneracion() {
+  modalAbierto.value = false
   cargando.value = true
   try {
     const respuesta = await api.generarCertificadoUsuario({

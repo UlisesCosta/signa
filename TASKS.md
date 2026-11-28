@@ -113,9 +113,13 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 
 ## 2. Endpoint de certificado de usuario · Adrik
 
-- [ ] **T2.1** `POST /api/usuarios/certificado`: validar entradas · `LIBRE` · Depende de: T0.5 (la ruta existe)
+> Para firmar el certificado de un usuario se usa la **llave privada del admin**,
+> que **no se almacena**: el endpoint la recibe como archivo (`FormData`), la usa
+> para firmar y la descarta de la memoria de trabajo al terminar.
+
+- [ ] **T2.1** `POST /api/usuarios/certificado`: validar entradas (datos del usuario + archivo de llave privada del admin) · `LIBRE` · Depende de: T0.5 (la ruta existe)
 - [ ] **T2.2** Error `SIN_CERT_ADMIN` con mensaje claro si no existe certificado de administrador · `BLOQUEADA` · Depende de: `AdminRepository` (T3.1, **Ulises**); mientras tanto puede simularlo con un valor fijo
-- [ ] **T2.3** Generar llaves y certificado, guardar solo el certificado y devolver los 3 archivos en base64 · `BLOQUEADA` · Depende de: T1.1 y T1.3 (suyas), T3.1 (**Ulises**: `UsuarioRepository` y lectura del certificado del admin)
+- [ ] **T2.3** Generar las llaves del usuario y su certificado firmado por el admin: usa la llave privada del admin (del request, se descarta) y el certificado del admin (de la BD); guardar solo el certificado y devolver los 3 archivos en base64 · `BLOQUEADA` · Depende de: T1.1 y T1.3 (suyas), T3.1 (**Ulises**: `UsuarioRepository` y lectura del certificado del admin)
 - [ ] **T2.4** Regenerar: marcar el certificado anterior del usuario como no vigente · `LIBRE` · Depende de: T2.3 (suya)
 
 ## 3. Endpoints de administrador y revisión · Ulises
@@ -144,6 +148,11 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 - [ ] **T5.1.5** Integrar con la API real · `BLOQUEADA` · Depende de: T3.2 y T3.3 (**Ulises**)
 
 ### 5.2 Panel de usuario · Alexis
+
+> Emitir el certificado de usuario requiere la **llave privada del admin** (se
+> carga temporalmente en el formulario y se descarta). Coordinar con Adrik (T2.x)
+> el contrato exacto del archivo.
+
 - [ ] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
 - [ ] **T5.2.2** Mensaje claro cuando no hay certificado de administrador · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
 - [ ] **T5.2.3** Advertencia al regenerar: las firmas hechas con el par anterior ya no se verificarán · `LIBRE` · Depende de: T0.11

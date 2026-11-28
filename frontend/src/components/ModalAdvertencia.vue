@@ -50,7 +50,7 @@ function cancelar() {
 .modal-fondo {
   position: fixed;
   inset: 0;
-  background: rgba(31, 35, 40, 0.5);
+  background: rgba(28, 39, 51, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -59,22 +59,24 @@ function cancelar() {
 }
 
 .modal {
-  background: var(--color-superficie);
-  border-radius: var(--radio);
-  box-shadow: 0 8px 24px rgba(31, 35, 40, 0.3);
+  background: var(--color-carta);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-3);
   max-width: 440px;
   width: 100%;
-  padding: 1.25rem;
+  padding: 1.5rem;
 }
 
 .modal-titulo {
   margin: 0 0 0.75rem;
   font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-tinta);
 }
 
 .modal-cuerpo {
   margin-bottom: 1.25rem;
-  color: var(--color-texto);
+  color: var(--color-tinta-suave);
 }
 
 .modal-acciones {

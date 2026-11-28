@@ -60,6 +60,21 @@ const cargando = ref(false)
 const modalAbierto = ref(false)
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
+// Traduce el `codigo` de la API a un mensaje entendible.
+const MENSAJES = {
+  SIN_CERT_ADMIN:
+    'El administrador aún no ha generado su certificado. Pídele que lo cree antes de emitir el tuyo.',
+  VALIDACION: 'Revisa los datos del formulario y vuelve a intentar.',
+}
+
+function traducirError(error) {
+  const codigo = error?.codigo
+  if (codigo && MENSAJES[codigo]) {
+    return MENSAJES[codigo]
+  }
+  return error?.message || 'Ocurrió un error al generar el certificado.'
+}
+
 function mostrarError(mensaje, tipo = 'error') {
   alerta.tipo = tipo
   alerta.mensaje = mensaje
@@ -85,7 +100,7 @@ async function confirmarGeneracion() {
     // Descarga automática de los 3 archivos (base64 → .pem).
     descargarTresArchivos(respuesta?.archivos, 'usuario')
   } catch (error) {
-    mostrarError(error?.message || 'Ocurrió un error al generar el certificado.')
+    mostrarError(traducirError(error))
   } finally {
     cargando.value = false
   }

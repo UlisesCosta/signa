@@ -132,7 +132,7 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 
 ## 4. Endpoint de solicitudes · Alexis
 
-- [ ] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
+- [x] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
 - [ ] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `BLOQUEADA` · Depende de: T1.4 (**Adrik**: `firmar()`)
 - [ ] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya)
 
@@ -153,16 +153,16 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 > carga temporalmente en el formulario y se descarta). Coordinar con Adrik (T2.x)
 > el contrato exacto del archivo.
 
-- [ ] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
-- [ ] **T5.2.2** Mensaje claro cuando no hay certificado de administrador · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
-- [ ] **T5.2.3** Advertencia al regenerar: las firmas hechas con el par anterior ya no se verificarán · `LIBRE` · Depende de: T0.11
-- [ ] **T5.2.4** Descarga automática de los 3 archivos · `LIBRE` · Depende de: T0.11
+- [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
+- [x] **T5.2.2** Mensaje claro cuando no hay certificado de administrador · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
+- [x] **T5.2.3** Advertencia al regenerar: las firmas hechas con el par anterior ya no se verificarán · `LIBRE` · Depende de: T0.11
+- [x] **T5.2.4** Descarga automática de los 3 archivos · `LIBRE` · Depende de: T0.11
 - [ ] **T5.2.5** Integrar con la API real · `BLOQUEADA` · Depende de: T2.1 a T2.4 (**Adrik**)
 
 ### 5.3 Solicitud de empleo · Alexis
-- [ ] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
-- [ ] **T5.3.2** Carga de la llave privada y del certificado · `LIBRE` · Depende de: T0.12
-- [ ] **T5.3.3** Indicador de progreso y confirmación de envío · `LIBRE` · Depende de: T0.11
+- [x] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
+- [x] **T5.3.2** Carga de la llave privada y del certificado · `LIBRE` · Depende de: T0.12
+- [x] **T5.3.3** Indicador de progreso y confirmación de envío · `LIBRE` · Depende de: T0.11
 - [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.1 a T4.3 (suyas, que a su vez esperan a **Adrik** y **Ulises**)
 
 ### 5.4 Revisión de solicitudes · Rafa

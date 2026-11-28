@@ -1,0 +1,25 @@
+# Configuración de OpenSSL propia del proyecto Signa.
+#
+# Se usa en todas las operaciones de app/Firma/ para que el resultado no dependa
+# del openssl.cnf de cada máquina (en Windows/XAMPP suele faltar o estar mal
+# ubicado y openssl_pkey_new() falla). También fija las extensiones X.509:
+#   - v3_ca       -> certificado del administrador (autoridad certificadora).
+#   - v3_usuario  -> certificado de usuario (NO puede emitir otros certificados).
+
+[ req ]
+distinguished_name = req_dn
+default_md         = sha512
+string_mask        = utf8only
+utf8               = yes
+
+[ req_dn ]
+
+[ v3_ca ]
+subjectKeyIdentifier = hash
+basicConstraints     = critical, CA:TRUE
+keyUsage             = critical, keyCertSign, cRLSign
+
+[ v3_usuario ]
+subjectKeyIdentifier = hash
+basicConstraints     = critical, CA:FALSE
+keyUsage             = critical, digitalSignature, nonRepudiation

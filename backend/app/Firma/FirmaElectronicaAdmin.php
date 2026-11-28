@@ -2,8 +2,6 @@
 
 namespace App\Firma;
 
-use BadMethodCallException;
-
 /**
  * Firma electrónica del administrador.
  *
@@ -15,12 +13,13 @@ class FirmaElectronicaAdmin extends FirmaElectronica
     /**
      * Genera el certificado autofirmado del administrador.
      *
-     * La implementación real es de Adrik (T1.2).
+     * Requiere que las llaves ya estén cargadas (generarLlaves()). El certificado
+     * queda marcado como CA y vigente 1825 días.
      *
      * @return string Certificado autofirmado en PEM.
      */
     public function generarCertificado(): string
     {
-        throw new BadMethodCallException('generarCertificado() del admin lo implementa Adrik en T1.2.');
+        return $this->emitirCertificado(self::EXTENSIONES_CA);
     }
 }

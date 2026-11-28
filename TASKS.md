@@ -102,12 +102,12 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 > RSA 2048, digest SHA-512, certificado con vigencia de 1825 días, firma de
 > documentos en hexadecimal (SHA-512) y los campos del DN indicados en el README.
 
-- [ ] **T1.1** `generarLlaves()`: par de llaves RSA 2048 con OpenSSL (digest SHA-512) · `PARCIAL` · Depende de: T0.4 para integrarlo en la clase; puede empezar antes en un script suelto
-- [ ] **T1.2** `FirmaElectronicaAdmin::generarCertificado()`: certificado autofirmado (DN y vigencia de 1825 días según la guía) · `LIBRE` · Depende de: T1.1 (suya)
-- [ ] **T1.3** `FirmaElectronicaUser::generarCertificado($emisor)`: certificado firmado por el administrador · `LIBRE` · Depende de: T1.1 y T1.2 (suyas)
-- [ ] **T1.4** `firmar($datos)` y `verificar($datos, $firma)` con SHA-512; la firma se guarda en hexadecimal · `LIBRE` · Depende de: T1.1 (suya)
-- [ ] **T1.5** `VerificadorCadena`: 3 chequeos — (1) la raíz es válida contra sí misma, (2) el certificado fue firmado por el admin (`openssl_x509_verify`), (3) está dentro de su periodo de vigencia · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
-- [ ] **T1.6** Probar el núcleo con un script, sin BD ni API · `LIBRE` · Depende de: T1.5
+- [x] **T1.1** `generarLlaves()`: par de llaves RSA 2048 con OpenSSL (digest SHA-512) · `PARCIAL` · Depende de: T0.4 para integrarlo en la clase; puede empezar antes en un script suelto
+- [x] **T1.2** `FirmaElectronicaAdmin::generarCertificado()`: certificado autofirmado (DN y vigencia de 1825 días según la guía) · `LIBRE` · Depende de: T1.1 (suya)
+- [x] **T1.3** `FirmaElectronicaUser::generarCertificado($emisor)`: certificado firmado por el administrador · `LIBRE` · Depende de: T1.1 y T1.2 (suyas)
+- [x] **T1.4** `firmar($datos)` y `verificar($datos, $firma)` con SHA-512; la firma se guarda en hexadecimal · `LIBRE` · Depende de: T1.1 (suya)
+- [x] **T1.5** `VerificadorCadena`: 3 chequeos — (1) la raíz es válida contra sí misma, (2) el certificado fue firmado por el admin (`openssl_x509_verify`), (3) está dentro de su periodo de vigencia · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
+- [x] **T1.6** Probar el núcleo con un script, sin BD ni API · `LIBRE` · Depende de: T1.5
 
 Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises (T3.3, T3.5) y a Alexis (T4.2).
 
@@ -117,10 +117,12 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 > que **no se almacena**: el endpoint la recibe como archivo (`FormData`), la usa
 > para firmar y la descarta de la memoria de trabajo al terminar.
 
-- [ ] **T2.1** `POST /api/usuarios/certificado`: validar entradas (datos del usuario + archivo de llave privada del admin) · `LIBRE` · Depende de: T0.5 (la ruta existe)
-- [ ] **T2.2** Error `SIN_CERT_ADMIN` con mensaje claro si no existe certificado de administrador · `BLOQUEADA` · Depende de: `AdminRepository` (T3.1, **Ulises**); mientras tanto puede simularlo con un valor fijo
-- [ ] **T2.3** Generar las llaves del usuario y su certificado firmado por el admin: usa la llave privada del admin (del request, se descarta) y el certificado del admin (de la BD); guardar solo el certificado y devolver los 3 archivos en base64 · `BLOQUEADA` · Depende de: T1.1 y T1.3 (suyas), T3.1 (**Ulises**: `UsuarioRepository` y lectura del certificado del admin)
-- [ ] **T2.4** Regenerar: marcar el certificado anterior del usuario como no vigente · `LIBRE` · Depende de: T2.3 (suya)
+- [x] **T2.1** `POST /api/usuarios/certificado`: validar entradas (datos del usuario + archivo de llave privada del admin) · `LIBRE` · Depende de: T0.5 (la ruta existe)
+- [x] **T2.2** Error `SIN_CERT_ADMIN` con mensaje claro si no existe certificado de administrador · `BLOQUEADA` · Depende de: `AdminRepository` (T3.1, **Ulises**); mientras tanto puede simularlo con un valor fijo
+- [x] **T2.3** Generar las llaves del usuario y su certificado firmado por el admin: usa la llave privada del admin (del request, se descarta) y el certificado del admin (de la BD); guardar solo el certificado y devolver los 3 archivos en base64 · `BLOQUEADA` · Depende de: T1.1 y T1.3 (suyas), T3.1 (**Ulises**: `UsuarioRepository` y lectura del certificado del admin)
+- [x] **T2.4** Regenerar: marcar el certificado anterior del usuario como no vigente · `LIBRE` · Depende de: T2.3 (suya)
+
+> Código completo contra las interfaces de T3.1, pero la ejecución end-to-end queda bloqueada hasta que Ulises implemente `AdminRepository` y `UsuarioRepository::buscarPorCorreo()` (método que el servicio necesita y que aún no existe).
 
 ## 3. Endpoints de administrador y revisión · Ulises
 

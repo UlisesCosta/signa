@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '@/services/api'
-import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargarArchivo'
+import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargas'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -178,7 +178,7 @@ async function ejecutarGeneracion(regenerar) {
 
 function descargarUno(archivo) {
   try {
-    descargarBase64(archivo.nombre, archivo.contenidoBase64, archivo.mime)
+    descargarBase64(archivo.contenidoBase64, archivo.nombre, archivo.mime)
   } catch {
     alerta.value = { tipo: 'error', mensaje: `No se pudo descargar ${archivo.nombre}.`, codigo: 'ERROR_DESCARGA' }
   }

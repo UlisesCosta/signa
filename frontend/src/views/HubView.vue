@@ -1,60 +1,68 @@
 <template>
-  <section class="hub">
-    <div class="hub-tarjetas">
-      <router-link class="zona zona-admin" to="/admin">
-        <div class="zona-cabecera">
-          <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 2l7 3v6c0 4.4-3 8.3-7 9.9C8 19.3 5 15.4 5 11V5l7-3z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            />
-            <path d="M9.5 12l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8" />
-          </svg>
-          <div>
-            <h1>Administrador</h1>
-            <p>Emite certificados y revisa solicitudes firmadas.</p>
-          </div>
-          <span v-if="estadoAdmin" class="microbadge">{{ estadoAdmin }}</span>
+  <div class="hub-pagina">
+    <header class="app-header">
+      <router-link class="app-title" to="/">Signa</router-link>
+    </header>
+
+    <main class="hub-main">
+      <section class="hub">
+        <div class="hub-tarjetas">
+          <router-link class="zona zona-admin" to="/admin">
+            <div class="zona-cabecera">
+              <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2l7 3v6c0 4.4-3 8.3-7 9.9C8 19.3 5 15.4 5 11V5l7-3z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <path d="M9.5 12l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+              <div>
+                <h1>Administrador</h1>
+                <p>Emite certificados y revisa solicitudes firmadas.</p>
+              </div>
+              <span v-if="estadoAdmin" class="microbadge">{{ estadoAdmin }}</span>
+            </div>
+
+            <ul class="zona-tareas">
+              <li>Crear certificado</li>
+              <li>Certificados por firmar</li>
+              <li>Solicitudes de empleo</li>
+            </ul>
+          </router-link>
+
+          <router-link class="zona zona-usuario" to="/usuario">
+            <div class="zona-cabecera">
+              <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <path
+                  d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <div>
+                <h1>Usuario</h1>
+                <p>Obtén tu certificado y firma tu solicitud de empleo.</p>
+              </div>
+            </div>
+
+            <ul class="zona-tareas">
+              <li>Solicitar certificado</li>
+              <li>Solicitud de empleo</li>
+              <li>Estado del certificado</li>
+            </ul>
+          </router-link>
         </div>
 
-        <ul class="zona-tareas">
-          <li>Crear certificado</li>
-          <li>Certificados por firmar</li>
-          <li>Solicitudes de empleo</li>
-        </ul>
-      </router-link>
-
-      <router-link class="zona zona-usuario" to="/usuario">
-        <div class="zona-cabecera">
-          <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8" />
-            <path
-              d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
-          </svg>
-          <div>
-            <h1>Usuario</h1>
-            <p>Obtén tu certificado y firma tu solicitud de empleo.</p>
-          </div>
-        </div>
-
-        <ul class="zona-tareas">
-          <li>Solicitar certificado</li>
-          <li>Solicitud de empleo</li>
-          <li>Estado del certificado</li>
-        </ul>
-      </router-link>
-    </div>
-
-    <p class="hub-confianza">Firma digital local. Tus llaves nunca salen de este equipo.</p>
-  </section>
+        <p class="hub-confianza">Firma digital local. Tus llaves nunca salen de este equipo.</p>
+      </section>
+    </main>
+  </div>
 </template>
 
 <script setup>
@@ -74,9 +82,26 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.hub-pagina {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-title {
+  text-decoration: none;
+}
+
+.hub-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--esp-6) var(--esp-4);
+}
+
 .hub {
+  width: 100%;
   max-width: 960px;
-  margin: 0 auto;
 }
 
 .hub-tarjetas {

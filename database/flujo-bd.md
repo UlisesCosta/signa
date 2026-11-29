@@ -244,6 +244,32 @@ Por qué `datos` es JSON:
 - Es **estructurado**: el backend lo castea a array y la revisión puede mostrar
   cada campo.
 
+### `solicitud_certificado`
+
+Modela el **flujo por folio** (dos pasos): el usuario solicita su certificado, se
+guarda su CSR como pendiente y recibe un **folio**; después el admin firma el CSR
+y el certificado queda listo para descargar con ese folio.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `id` | bigint (PK) | Identificador autoincremental |
+| `folio` | varchar(64) (UK) | Código público que recibe el usuario para reclamar su certificado |
+| `nombre` | varchar(255) | Nombre del titular |
+| `organizacion` | varchar(255) | Área/unidad del titular |
+| `correo` | varchar(255) | Correo del titular |
+| `csr_pem` | text | CSR con la llave pública y los datos del titular |
+| `estado` | enum(`pendiente`,`firmado`) | `pendiente` hasta que el admin lo firma |
+| `certificado_id` | bigint (FK → `certificado`, nullable) | Certificado generado al firmar |
+| `fecha` | timestamp | Fecha de solicitud (automática) |
+
+Relaciones: **0..1:1** con `certificado` (por `certificado_id`, que se llena al
+firmar).
+
+> Guarda solo el CSR (llave pública + datos), nunca una llave privada. La llave
+> privada del usuario se genera y se devuelve en la solicitud (T2.1), se descarta
+> del servidor; la del admin se carga temporalmente al firmar (T3.8) y también se
+> descarta.
+
 ---
 
 ## 5. Resumen: ¿qué hace la BD en cada fase?
@@ -251,9 +277,11 @@ Por qué `datos` es JSON:
 | Fase | Tablas escritas | Tablas leídas | ¿Persiste llave privada? |
 |---|---|---|---|
 | 1. Admin genera cert | `administrador`, `certificado` | — | No |
-| 2. Usuario genera cert | `usuario`, `certificado` | `certificado` (admin vigente) | No |
-| 3. Firma solicitud | `solicitud_empleo` | — | No |
-| 4. Revisión | — | `solicitud_empleo`, `certificado` | No |
+| 2. Usuario solicita cert (folio) | `solicitud_certificado` | `certificado` (admin vigente) | No |
+| 3. Admin firma CSR | `certificado`, `solicitud_certificado` | `solicitud_certificado`, `certificado` (admin) | No |
+| 4. Usuario descarga cert | — | `solicitud_certificado` (por folio) | No |
+| 5. Firma solicitud | `solicitud_empleo` | — | No |
+| 6. Revisión | — | `solicitud_empleo`, `certificado` | No |
 
 La llave privada aparece solo **en memoria** durante una operación (firmar o
 generar), y se descarta inmediatamente después. Nunca llega a la base de datos.

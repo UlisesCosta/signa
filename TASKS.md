@@ -137,7 +137,7 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.3** `POST /api/admin/certificado`: generar o regenerar, guardar solo el certificado y devolver los 3 archivos · `LIBRE` · Depende de: T3.1 y T1.2 (**Adrik**)
 - [x] **T3.4** Regeneración: marcar el certificado anterior como no vigente · `LIBRE` · Depende de: T3.3 (suya)
 - [x] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `LIBRE` · Depende de: T3.1, T1.4 y T1.5 (**Adrik**)
-- [ ] **T3.6** Tabla `solicitud_certificado` (migración) + modelo + `SolicitudCertificadoRepository` (folio, datos del usuario, CSR, estado `pendiente`/`firmado`, certificado_id) · `LIBRE` · Depende de: T3.1 (suya)
+- [x] **T3.6** Tabla `solicitud_certificado` (migración) + modelo + `SolicitudCertificadoRepository` (folio, datos del usuario, CSR, estado `pendiente`/`firmado`, certificado_id) · `LIBRE` · Depende de: T3.1 (suya)
 - [ ] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
 - [ ] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `BLOQUEADA` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 

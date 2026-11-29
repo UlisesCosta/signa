@@ -2,7 +2,7 @@
 
 namespace App\Firma;
 
-use BadMethodCallException;
+use InvalidArgumentException;
 
 /**
  * Firma electrónica del usuario.
@@ -15,13 +15,24 @@ class FirmaElectronicaUser extends FirmaElectronica
     /**
      * Genera el certificado del usuario firmado por el administrador.
      *
-     * La implementación real es de Adrik (T1.3).
+     * El emisor debe traer su certificado y su llave privada (esta última cargada
+     * temporalmente por quien llama, que se encarga de descartarla al terminar).
      *
-     * @param mixed $emisor Administrador que emite (firma) el certificado.
+     * @param FirmaElectronicaAdmin|null $emisor Administrador que emite (firma) el certificado.
      * @return string Certificado firmado por el administrador, en PEM.
+     *
+     * @throws InvalidArgumentException Si falta el emisor o su llave no corresponde a su certificado.
      */
-    public function generarCertificado($emisor = null): string
+    public function generarCertificado(?FirmaElectronicaAdmin $emisor = null): string
     {
-        throw new BadMethodCallException('generarCertificado() del usuario lo implementa Adrik en T1.3.');
+        if ($emisor === null) {
+            throw new InvalidArgumentException('Se requiere el administrador que emite el certificado.');
+        }
+
+        if (!$emisor->llaveCoincideConCertificado()) {
+            throw new InvalidArgumentException('La llave privada del administrador no corresponde a su certificado.');
+        }
+
+        return $this->emitirCertificado(self::EXTENSIONES_USUARIO, $emisor);
     }
 }

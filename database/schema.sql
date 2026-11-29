@@ -1,8 +1,9 @@
 -- ============================================================
 -- Signa — Esquema de base de datos (MySQL)
 -- ============================================================
--- Tablas del dominio (mínimo, según README):
---   administrador, usuario, certificado, solicitud_empleo
+-- Tablas del dominio:
+--   administrador, usuario, certificado, solicitud_empleo,
+--   solicitud_certificado (flujo por folio)
 --
 -- Fuente de verdad para el contenedor `db` de docker-compose:
 -- se carga en /docker-entrypoint-initdb.d y se ejecuta una sola
@@ -88,4 +89,28 @@ CREATE TABLE IF NOT EXISTS solicitud_empleo (
         FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE CASCADE,
     CONSTRAINT solicitud_empleo_certificado_id_foreign
         FOREIGN KEY (certificado_id) REFERENCES certificado (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Solicitud de certificado (flujo por folio, dos pasos)
+--   folio -> identificador público que recibe el usuario
+--   csr_pem -> CSR con la llave pública y datos del titular
+--   estado  -> 'pendiente' (sin firmar) | 'firmado'
+--   certificado_id -> certificado generado al firmar (nullable)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS solicitud_certificado (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    folio VARCHAR(64) NOT NULL,
+    nombre VARCHAR(255) NOT NULL,
+    organizacion VARCHAR(255) NOT NULL,
+    correo VARCHAR(255) NOT NULL,
+    csr_pem TEXT NOT NULL,
+    estado ENUM('pendiente', 'firmado') NOT NULL DEFAULT 'pendiente',
+    certificado_id BIGINT UNSIGNED NULL,
+    fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY solicitud_certificado_folio_unique (folio),
+    KEY solicitud_certificado_certificado_id_index (certificado_id),
+    CONSTRAINT solicitud_certificado_certificado_id_foreign
+        FOREIGN KEY (certificado_id) REFERENCES certificado (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

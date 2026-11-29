@@ -1,20 +1,63 @@
 /* ============================================================
-   Signa — estilos globales
+   Signa — estilos globales (tokens v5: bóveda moderna)
+   Misma paleta prusia + latón, geometría moderna y blanco dominante.
    ============================================================ */
 
 :root {
-  --color-primario: #1f6feb;
-  --color-primario-hover: #1158c7;
-  --color-exito: #1a7f37;
-  --color-error: #d1242f;
-  --color-aviso: #9a6700;
-  --color-texto: #1f2328;
-  --color-texto-suave: #59636e;
-  --color-fondo: #f6f8fa;
-  --color-superficie: #ffffff;
-  --color-borde: #d0d7de;
-  --radio: 8px;
-  --sombra: 0 1px 3px rgba(31, 35, 40, 0.12);
+  /* Color (mismos valores, roles afinados) */
+  --color-papel: #f0f3f6;
+  --color-carta: #ffffff;
+  --color-tinta: #1c2733;
+  --color-tinta-suave: #5a6b7c;
+  --color-sello: #1e4c6e;
+  --color-sello-hover: #173d59;
+  --color-sello-tinte: #e7eff5;
+  --color-laton: #7a5a16;
+  --color-laton-tinte: #f6efdd;
+  --color-error: #9c2b1f;
+  --color-error-tinte: #fbecea;
+  --color-aviso: #8a5a10;
+  --color-aviso-tinte: #fbf3e3;
+  --color-info: #2b3a67;
+  --color-info-tinte: #eaeff7;
+  --color-exito: #1f6b3a;
+  --color-exito-tinte: #e8f3ec;
+  --color-borde: #d7dee5;
+  --color-borde-fuerte: #b7c2cc;
+
+  /* Geometría */
+  --radio-sm: 6px;
+  --radio: 10px;
+  --radio-lg: 16px;
+
+  /* Sombras suaves */
+  --sombra-1: 0 1px 2px rgba(28, 39, 51, 0.06), 0 1px 3px rgba(28, 39, 51, 0.08);
+  --sombra-2: 0 4px 12px rgba(28, 39, 51, 0.1);
+  --sombra-3: 0 12px 32px rgba(28, 39, 51, 0.16);
+
+  /* Espaciado escala de 4 */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  --esp-7: 48px;
+  --esp-8: 64px;
+
+  /* Tipografía */
+  --fuente-cuerpo: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-marca: Charter, Georgia, 'Times New Roman', serif;
+  --fuente-datos: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Alias legacy (mantienen compatibilidad con componentes existentes) */
+  --color-primario: var(--color-sello);
+  --color-primario-hover: var(--color-sello-hover);
+  --color-texto: var(--color-tinta);
+  --color-texto-suave: var(--color-tinta-suave);
+  --color-fondo: var(--color-carta);
+  --color-superficie: var(--color-carta);
+  --sombra: var(--sombra-1);
 }
 
 * {
@@ -28,16 +71,23 @@ body {
 }
 
 body {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: var(--color-texto);
-  background: var(--color-fondo);
+  font-family: var(--fuente-cuerpo);
+  font-size: 16px;
   line-height: 1.5;
+  color: var(--color-tinta);
+  background: var(--color-carta);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sello);
+  outline-offset: 2px;
 }
 
 .app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--color-carta);
 }
 
 /* ---------- Encabezado y navegación ---------- */
@@ -45,39 +95,57 @@ body {
 .app-header {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--color-superficie);
+  gap: var(--esp-5);
+  padding: var(--esp-3) var(--esp-6);
+  background: var(--color-carta);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .app-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-family: var(--fuente-marca);
+  font-size: 1.5rem;
+  color: var(--color-tinta);
+}
+
+.app-title::before {
+  content: 'S';
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  background: var(--color-sello);
+  color: #ffffff;
+  border-radius: var(--radio);
+  font-family: var(--fuente-cuerpo);
+  font-size: 0.95rem;
   font-weight: 700;
-  font-size: 1.25rem;
-  color: var(--color-primario);
 }
 
 .app-nav {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--esp-1);
   flex-wrap: wrap;
 }
 
 .app-nav a {
-  padding: 0.4rem 0.8rem;
-  border-radius: var(--radio);
+  padding: var(--esp-2) var(--esp-3);
   text-decoration: none;
-  color: var(--color-texto);
-  font-weight: 500;
+  color: var(--color-tinta-suave);
+  font-weight: 600;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
 }
 
 .app-nav a:hover {
-  background: #eef2f8;
+  color: var(--color-tinta);
 }
 
 .app-nav a.router-link-active {
-  background: var(--color-primario);
-  color: #ffffff;
+  color: var(--color-sello);
+  border-bottom-color: var(--color-sello);
 }
 
 /* ---------- Contenido ---------- */
@@ -87,20 +155,30 @@ body {
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: var(--esp-6) var(--esp-4);
 }
 
 .view {
-  background: var(--color-superficie);
+  background: var(--color-carta);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  padding: 1.5rem;
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-1);
+  padding: var(--esp-6);
 }
 
 .view h1 {
   margin-top: 0;
-  font-size: 1.5rem;
+  font-family: var(--fuente-cuerpo);
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--color-tinta);
+  letter-spacing: -0.01em;
+}
+
+.view h2 {
+  font-family: var(--fuente-cuerpo);
+  font-weight: 600;
+  color: var(--color-tinta);
 }
 
 /* ---------- Formularios ---------- */
@@ -108,96 +186,138 @@ body {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-4);
 }
 
 .field label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+.field label .req {
+  color: var(--color-error);
 }
 
 .field input,
 .field textarea,
 .field select {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-sm);
   font: inherit;
-  background: var(--color-superficie);
+  font-size: 16px;
+  color: var(--color-tinta);
+  background: var(--color-carta);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .field input:focus,
 .field textarea:focus,
 .field select:focus {
-  outline: 2px solid var(--color-primario);
-  outline-offset: -1px;
+  border-color: var(--color-sello);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-sello-tinte);
+}
+
+.field .hint {
+  font-size: 13px;
+  color: var(--color-tinta-suave);
+}
+
+.field .err {
+  font-size: 13px;
+  color: var(--color-error);
 }
 
 /* ---------- Botones ---------- */
 
 .btn {
-  display: inline-block;
-  padding: 0.55rem 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  padding: 10px 18px;
   border: 1px solid transparent;
   border-radius: var(--radio);
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   text-align: center;
   text-decoration: none;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .btn-primario {
-  background: var(--color-primario);
+  background: var(--color-sello);
   color: #ffffff;
+  border-color: var(--color-sello);
+  box-shadow: var(--sombra-1);
 }
 
 .btn-primario:hover:not(:disabled) {
-  background: var(--color-primario-hover);
+  background: var(--color-sello-hover);
 }
 
 .btn-secundario {
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  border-color: var(--color-borde);
+  background: var(--color-carta);
+  color: var(--color-tinta);
+  border-color: var(--color-borde-fuerte);
 }
 
 .btn-secundario:hover:not(:disabled) {
-  background: #eef2f8;
+  background: var(--color-papel);
 }
 
 .btn-peligro {
+  background: var(--color-carta);
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.btn-peligro:hover:not(:disabled) {
   background: var(--color-error);
   color: #ffffff;
+}
+
+.btn-texto {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-tinta-suave);
+}
+
+.btn-texto:hover:not(:disabled) {
+  color: var(--color-sello);
 }
 
 /* ---------- Utilidades ---------- */
 
 .texto-suave {
-  color: var(--color-texto-suave);
+  color: var(--color-tinta-suave);
 }
 
 .mt-1 {
-  margin-top: 0.5rem;
+  margin-top: var(--esp-1);
 }
 
 .mt-2 {
-  margin-top: 1rem;
+  margin-top: var(--esp-4);
 }
 
 /* ---------- Pie ---------- */
 
 .app-footer {
   text-align: center;
-  padding: 1rem;
-  color: var(--color-texto-suave);
+  padding: var(--esp-4);
+  color: var(--color-tinta-suave);
   font-size: 0.85rem;
   border-top: 1px solid var(--color-borde);
-  background: var(--color-superficie);
+  background: var(--color-papel);
 }

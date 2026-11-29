@@ -23,13 +23,13 @@ defineProps({
   width: 1.25rem;
   height: 1.25rem;
   border: 3px solid var(--color-borde);
-  border-top-color: var(--color-primario);
+  border-top-color: var(--color-sello);
   border-radius: 50%;
   animation: girar 0.7s linear infinite;
 }
 
 .spinner-etiqueta {
-  color: var(--color-texto-suave);
+  color: var(--color-tinta-suave);
   font-size: 0.9rem;
 }
 

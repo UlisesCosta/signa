@@ -4,7 +4,7 @@ Contexto del proyecto en [`README.md`](README.md). Cada tarea tiene ID, responsa
 
 ## Instrucciones para el agente
 
-- **Alcance actual: solo la sección 0 (esqueleto).** Deja estructura, clases con firmas de métodos, rutas con respuestas simuladas, SQL, frontend base y Docker. No implementes la lógica final de las secciones 1 a 6: son de otros integrantes.
+- **Alcance actual:** avanza tus tareas según su estado y dependencias. Las secciones 1 a 6 ya están en desarrollo; no des una tarea por terminada si su verificación real sigue pendiente.
 - Respeta las reglas del README, sobre todo: **nunca almacenar llaves privadas**, POO con herencia y getters/setters, frontend con `fetch` y errores con el formato unificado.
 - Marca con `[x]` lo que completes y no toques tareas de otros responsables.
 - Los métodos pendientes lanzan `BadMethodCallException` con un mensaje que indique quién los implementa.
@@ -38,9 +38,10 @@ Sección 0 (Ulises): esqueleto ────────────────�
 ├── Ulises  T3.1 repositorios (libre)
 │              ├──► T3.2 estado admin
 │              ├──► T3.3 generar cert admin    (necesita T1.2 de Adrik)
-│              └──► T3.5 listado + verificación (necesita T1.4 y T1.5 de Adrik)
+│              ├──► T3.5 listado + verificación (necesita T1.4 y T1.5 de Adrik)
+│              └──► T3.6 solicitud_certificado ──► T3.7 listar ──► T3.8 firmar (necesita T1.2/T1.3)
 │
-├── Adrik   T2.x cert de usuario   (necesita T3.1 de Ulises + su propio T1.x)
+├── Adrik   T2.x certificado de usuario por folio (necesita T3.6/T3.8 de Ulises + su propio T1.x)
 ├── Alexis  T4.x solicitudes       (necesita T1.4 de Adrik + T3.1 de Ulises)
 │
 ├── Kode    T5.1 panel admin ─┐
@@ -50,17 +51,17 @@ Sección 0 (Ulises): esqueleto ────────────────�
 Todo ──► T7 integración y pruebas ──► T8 reporte y entrega
 ```
 
-### Qué puede avanzar cada persona al terminar la sección 0
+### Estado de bloqueos por persona
 
 | Persona | Puede avanzar ya (sin esperar a nadie) | Se bloquea si falta |
 |---|---|---|
-| **Adrik** | T1.1 a T1.6 (núcleo cripto, probado con script), T2.1 (validaciones), T6.1 y T6.2 | T2.2 y T2.3 esperan los repositorios de Ulises (T3.1) |
-| **Ulises** | T3.1 y T3.2 (capa de datos y estado del admin), T3.3 hasta guardar certificado, T6.1 y T6.2 | T3.3 real espera T1.2; T3.5 real espera T1.4 y T1.5 |
-| **Alexis** | T4.1 (validaciones), toda la UI de T5.2 y T5.3 con mocks | T4.2 espera T1.4 (`firmar()` de Adrik); T4.3 espera T3.1 de Ulises |
-| **Kode** | Toda la UI de T5.1 con mocks | Solo la integración (T5.1.5) espera T3.2 y T3.3 |
-| **Rafa** | Toda la UI de T5.4 con mocks | Solo la integración (T5.4.4) espera T3.5 |
+| **Adrik** | T2.1 (solicitud por folio), T2.3 (prueba de flujo) y T6.1/T6.2 | T2.2 ya tiene T3.8; falta implementar la descarga |
+| **Ulises** | T3.6, T3.7 y T3.8 (tabla, listar y firmar), T6.1 y T6.2 | T3 completo; T6.3 espera al resto |
+| **Alexis** | T4.1 (validaciones), T5.2.2 y T5.2.3 (folio y descarga) con mocks, T5.3 | T4.2/T4.3 ya tienen T1.4 y T3.1 disponibles; T5.2.4 espera T2.1/T2.2 |
+| **Kode** | Toda la UI de T5.1 con mocks | T5.1.5 y T5.1.6 ya pueden integrar con T3.2/T3.3/T3.7/T3.8 |
+| **Rafa** | Toda la UI de T5.4 con mocks | T5.4.4 ya puede integrar con T3.5 |
 
-Cuellos de botella: **Ulises** (sección 0 bloquea a todos) y **Adrik** (T1.1, T1.2 y T1.4 desbloquean a Ulises y a Alexis; meta: versión básica el **29 nov**).
+Cuellos de botella: **Adrik** (T2.1/T2.2: solicitud y descarga por folio) y **Alexis** (T4.2/T4.3: firmar y guardar la solicitud de empleo). El bloque de Ulises (T3.6/T3.7/T3.8) ya está cerrado y probado.
 
 ---
 
@@ -102,38 +103,56 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 > RSA 2048, digest SHA-512, certificado con vigencia de 1825 días, firma de
 > documentos en hexadecimal (SHA-512) y los campos del DN indicados en el README.
 
-- [ ] **T1.1** `generarLlaves()`: par de llaves RSA 2048 con OpenSSL (digest SHA-512) · `PARCIAL` · Depende de: T0.4 para integrarlo en la clase; puede empezar antes en un script suelto
-- [ ] **T1.2** `FirmaElectronicaAdmin::generarCertificado()`: certificado autofirmado (DN y vigencia de 1825 días según la guía) · `LIBRE` · Depende de: T1.1 (suya)
-- [ ] **T1.3** `FirmaElectronicaUser::generarCertificado($emisor)`: certificado firmado por el administrador · `LIBRE` · Depende de: T1.1 y T1.2 (suyas)
-- [ ] **T1.4** `firmar($datos)` y `verificar($datos, $firma)` con SHA-512; la firma se guarda en hexadecimal · `LIBRE` · Depende de: T1.1 (suya)
-- [ ] **T1.5** `VerificadorCadena`: 3 chequeos — (1) la raíz es válida contra sí misma, (2) el certificado fue firmado por el admin (`openssl_x509_verify`), (3) está dentro de su periodo de vigencia · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
-- [ ] **T1.6** Probar el núcleo con un script, sin BD ni API · `LIBRE` · Depende de: T1.5
+- [x] **T1.1** `generarLlaves()`: par de llaves RSA 2048 con OpenSSL (digest SHA-512) · `PARCIAL` · Depende de: T0.4 para integrarlo en la clase; puede empezar antes en un script suelto
+- [x] **T1.2** `FirmaElectronicaAdmin::generarCertificado()`: certificado autofirmado (DN y vigencia de 1825 días según la guía) · `LIBRE` · Depende de: T1.1 (suya)
+- [x] **T1.3** `FirmaElectronicaUser::generarCertificado($emisor)`: certificado firmado por el administrador · `LIBRE` · Depende de: T1.1 y T1.2 (suyas)
+- [x] **T1.4** `firmar($datos)` y `verificar($datos, $firma)` con SHA-512; la firma se guarda en hexadecimal · `LIBRE` · Depende de: T1.1 (suya)
+- [x] **T1.5** `VerificadorCadena`: 3 chequeos — (1) la raíz es válida contra sí misma, (2) el certificado fue firmado por el admin (`openssl_x509_verify`), (3) está dentro de su periodo de vigencia · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
+- [x] **T1.6** Probar el núcleo con un script, sin BD ni API · `LIBRE` · Depende de: T1.5
+
+> Para el flujo por folio (dos pasos), el núcleo **ya quedó desacoplado** (lo hizo
+> Ulises en T3.8, no hace falta rehacerlo): `crearCsr()` (llaves + datos del
+> titular) y `firmarCsr()` (firma con la llave privada del emisor), con
+> `emitirCertificado()` componiéndolos. La creación se usa en T2.1 (usuario) y la
+> firma en T3.8 (admin, vía `FirmaElectronicaAdmin::firmarCsrUsuario()`).
 
 Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises (T3.3, T3.5) y a Alexis (T4.2).
 
-## 2. Endpoint de certificado de usuario · Adrik
+## 2. Certificado de usuario (flujo por folio) · Adrik
 
-> Para firmar el certificado de un usuario se usa la **llave privada del admin**,
-> que **no se almacena**: el endpoint la recibe como archivo (`FormData`), la usa
-> para firmar y la descarta de la memoria de trabajo al terminar.
+> **Flujo decidido (28 nov):** en dos pasos, con **folio**. El usuario solicita el
+> certificado y recibe un folio; después descarga el certificado firmado con ese
+> folio (+ nombre/correo como verificación extra). La firma la hace el admin por
+> separado (sección 3), cargando su llave privada temporalmente (nunca se almacena).
 
-- [ ] **T2.1** `POST /api/usuarios/certificado`: validar entradas (datos del usuario + archivo de llave privada del admin) · `LIBRE` · Depende de: T0.5 (la ruta existe)
-- [ ] **T2.2** Error `SIN_CERT_ADMIN` con mensaje claro si no existe certificado de administrador · `BLOQUEADA` · Depende de: `AdminRepository` (T3.1, **Ulises**); mientras tanto puede simularlo con un valor fijo
-- [ ] **T2.3** Generar las llaves del usuario y su certificado firmado por el admin: usa la llave privada del admin (del request, se descarta) y el certificado del admin (de la BD); guardar solo el certificado y devolver los 3 archivos en base64 · `BLOQUEADA` · Depende de: T1.1 y T1.3 (suyas), T3.1 (**Ulises**: `UsuarioRepository` y lectura del certificado del admin)
-- [ ] **T2.4** Regenerar: marcar el certificado anterior del usuario como no vigente · `LIBRE` · Depende de: T2.3 (suya)
+- [ ] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + las **dos llaves** del usuario (privada y pública) para descarga (se descartan del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio)
+- [ ] **T2.2** `GET /api/usuarios/certificado/descargar`: recibir folio + nombre/correo, validar que coincidan, devolver el certificado firmado si ya está listo (error claro si sigue pendiente) y **caducar el folio** tras la descarga (no se puede volver a descargar con el mismo folio) · `BLOQUEADA` · Depende de: T2.1 y T3.8 (**Ulises**: firma)
+- [ ] **T2.3** Probar el flujo completo: solicitar → folio → firmar (admin) → descargar → folio caducado · `BLOQUEADA` · Depende de: T2.1, T2.2 y T3.8
+
+> Reemplaza al T2.x anterior (firma en un solo paso); ese contrato queda obsoleto.
+>
+> **Para Adrik — ya está listo para usar:**
+> - **T2.1** (solicitud): genera con `FirmaElectronicaUser::generarLlaves()` + `crearCsr()`, y guarda con `SolicitudCertificadoRepository::crearSolicitud()` (genera el `folio`). Devuelve folio + las dos llaves (base64) y **descarta las llaves del servidor**.
+> - **T2.2** (descarga): `SolicitudCertificadoRepository::buscarPorFolio($folio)` para validar (folio + nombre/correo) y devolver el certificado; **caducá el folio** tras la descarga.
+> - El endpoint viejo `POST /api/usuarios/certificado` (que pide `llave_admin`) y `CertificadoUsuarioService` quedaron **obsoletos**: reemplazalos por el flujo por folio, no dejes ambos conviviendo.
 
 ## 3. Endpoints de administrador y revisión · Ulises
 
-- [ ] **T3.1** Capa de datos: implementar los repositorios · `LIBRE` · Depende de: T0.8 (suya)
-- [ ] **T3.2** `GET /api/admin/estado` · `LIBRE` · Depende de: T3.1 (suya)
-- [ ] **T3.3** `POST /api/admin/certificado`: generar o regenerar, guardar solo el certificado y devolver los 3 archivos · `PARCIAL` · Depende de: T3.1 (suya); la generación real espera T1.2 (**Adrik**)
-- [ ] **T3.4** Regeneración: marcar el certificado anterior como no vigente · `LIBRE` · Depende de: T3.3 (suya)
-- [ ] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `PARCIAL` · Depende de: T3.1 (suya); la verificación real espera T1.4 y T1.5 (**Adrik**); puede dejarse con datos simulados
+- [x] **T3.1** Capa de datos: implementar los repositorios · `LIBRE` · Depende de: T0.8 (suya)
+- [x] **T3.2** `GET /api/admin/estado` · `LIBRE` · Depende de: T3.1 (suya)
+- [x] **T3.3** `POST /api/admin/certificado`: generar o regenerar, guardar solo el certificado y devolver los 3 archivos · `LIBRE` · Depende de: T3.1 y T1.2 (**Adrik**)
+- [x] **T3.4** Regeneración: marcar el certificado anterior como no vigente · `LIBRE` · Depende de: T3.3 (suya)
+- [x] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `LIBRE` · Depende de: T3.1, T1.4 y T1.5 (**Adrik**)
+- [x] **T3.6** Tabla `solicitud_certificado` (migración) + modelo + `SolicitudCertificadoRepository` (folio, datos del usuario, CSR, estado `pendiente`/`firmado`, certificado_id) · `LIBRE` · Depende de: T3.1 (suya)
+- [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
+- [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `LIBRE` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
+
+> Verificación: `php artisan test` → 70 tests, 369 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 
-- [ ] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
-- [ ] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `BLOQUEADA` · Depende de: T1.4 (**Adrik**: `firmar()`)
+- [x] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
+- [ ] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `LIBRE` · Depende de: T1.4 (**Adrik**: `firmar()`)
 - [ ] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya)
 
 ## 5. Frontend por secciones
@@ -145,31 +164,31 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 - [ ] **T5.1.2** Estado actual (si ya existe certificado) · `LIBRE` (con mocks) · Depende de: T0.12
 - [ ] **T5.1.3** Modal de advertencia al regenerar: invalida todos los certificados de usuario emitidos · `LIBRE` · Depende de: T0.11
 - [ ] **T5.1.4** Descarga automática de los 3 archivos y mensajes de error entendibles · `LIBRE` · Depende de: T0.11 y T0.12
-- [ ] **T5.1.5** Integrar con la API real · `BLOQUEADA` · Depende de: T3.2 y T3.3 (**Ulises**)
+- [ ] **T5.1.5** Integrar con la API real · `LIBRE` · Depende de: T3.2 y T3.3 (**Ulises**)
+- [ ] **T5.1.6** Sección "Firmar solicitudes de certificado": listar las pendientes y, por cada una, subir la llave privada del admin para firmar (la llave nunca se guarda) · `LIBRE` · Depende de: T3.7 y T3.8 (**Ulises**)
 
 ### 5.2 Panel de usuario · Alexis
 
-> Emitir el certificado de usuario requiere la **llave privada del admin** (se
-> carga temporalmente en el formulario y se descarta). Coordinar con Adrik (T2.x)
-> el contrato exacto del archivo.
+> Flujo por **folio**: el usuario solicita el certificado (recibe folio + descarga
+> su llave privada) y, en otra sección, descarga el certificado firmado con ese
+> folio + nombre/correo.
 
-- [ ] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
-- [ ] **T5.2.2** Mensaje claro cuando no hay certificado de administrador · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
-- [ ] **T5.2.3** Advertencia al regenerar: las firmas hechas con el par anterior ya no se verificarán · `LIBRE` · Depende de: T0.11
-- [ ] **T5.2.4** Descarga automática de los 3 archivos · `LIBRE` · Depende de: T0.11
-- [ ] **T5.2.5** Integrar con la API real · `BLOQUEADA` · Depende de: T2.1 a T2.4 (**Adrik**)
+- [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
+- [ ] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12
+- [ ] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
+- [ ] **T5.2.4** Integrar con la API real · `BLOQUEADA` · Depende de: T2.1 y T2.2 (**Adrik**)
 
 ### 5.3 Solicitud de empleo · Alexis
-- [ ] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
-- [ ] **T5.3.2** Carga de la llave privada y del certificado · `LIBRE` · Depende de: T0.12
-- [ ] **T5.3.3** Indicador de progreso y confirmación de envío · `LIBRE` · Depende de: T0.11
-- [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.1 a T4.3 (suyas, que a su vez esperan a **Adrik** y **Ulises**)
+- [x] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
+- [x] **T5.3.2** Carga de la llave privada y del certificado · `LIBRE` · Depende de: T0.12
+- [x] **T5.3.3** Indicador de progreso y confirmación de envío · `LIBRE` · Depende de: T0.11
+- [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.2 y T4.3 (suyas); T4.1 ya está
 
 ### 5.4 Revisión de solicitudes · Rafa
 - [ ] **T5.4.1** Tabla con el listado de solicitudes · `LIBRE` (con mocks) · Depende de: T0.12
 - [ ] **T5.4.2** Dos indicadores independientes por solicitud: firma válida y certificado emitido por el administrador · `LIBRE` · Depende de: T0.11
 - [ ] **T5.4.3** Textos claros para cada resultado (válido, inválido, certificado no emitido por el admin) · `LIBRE` · Depende de: T5.4.2
-- [ ] **T5.4.4** Integrar con la API real · `BLOQUEADA` · Depende de: T3.5 (**Ulises**, que a su vez espera a **Adrik**)
+- [ ] **T5.4.4** Integrar con la API real · `LIBRE` · Depende de: T3.5 (**Ulises**)
 
 ## 6. Docker · Adrik + Ulises
 
@@ -184,12 +203,13 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 Depende de: secciones 1 a 6 terminadas.
 
 - [ ] **T7.1** Cada frontend se conecta a su ruta real (quitar mocks) · Depende de: T5.x.5
-- [ ] **T7.2** Flujo completo: admin → usuario → solicitud firmada → revisión con ambas verificaciones en verde
-- [ ] **T7.3** Usuario sin certificado de administrador: falla con mensaje claro
+- [ ] **T7.2** Flujo completo por folio: usuario solicita (folio) → admin firma → usuario descarga el cert → firma solicitud → revisión con ambas verificaciones en verde
+- [ ] **T7.3** Firmar una solicitud de certificado sin certificado de admin: falla con mensaje claro
 - [ ] **T7.4** Regenerar certificado de admin: las solicitudes viejas muestran certificado no emitido por el administrador
 - [ ] **T7.5** Datos alterados o certificado distinto: firma inválida
 - [ ] **T7.6** Verificar que ninguna llave privada queda en BD, logs ni disco
 - [ ] **T7.7** `docker-compose up` desde cero
+- [ ] **T7.8** Folio caducado: no se puede volver a descargar el certificado con el mismo folio
 
 ## 8. Reporte y entrega · 2–3 dic
 

@@ -1,0 +1,172 @@
+<template>
+  <section class="hub">
+    <div class="hub-tarjetas">
+      <router-link class="zona zona-admin" to="/admin">
+        <div class="zona-cabecera">
+          <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2l7 3v6c0 4.4-3 8.3-7 9.9C8 19.3 5 15.4 5 11V5l7-3z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path d="M9.5 12l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8" />
+          </svg>
+          <div>
+            <h1>Administrador</h1>
+            <p>Emite certificados y revisa solicitudes firmadas.</p>
+          </div>
+          <span v-if="estadoAdmin" class="microbadge">{{ estadoAdmin }}</span>
+        </div>
+
+        <ul class="zona-tareas">
+          <li>Crear certificado</li>
+          <li>Certificados por firmar</li>
+          <li>Solicitudes de empleo</li>
+        </ul>
+      </router-link>
+
+      <router-link class="zona zona-usuario" to="/usuario">
+        <div class="zona-cabecera">
+          <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path
+              d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+          <div>
+            <h1>Usuario</h1>
+            <p>Obtén tu certificado y firma tu solicitud de empleo.</p>
+          </div>
+        </div>
+
+        <ul class="zona-tareas">
+          <li>Solicitar certificado</li>
+          <li>Solicitud de empleo</li>
+          <li>Estado del certificado</li>
+        </ul>
+      </router-link>
+    </div>
+
+    <p class="hub-confianza">Firma digital local. Tus llaves nunca salen de este equipo.</p>
+  </section>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue'
+import { api } from '@/services/api'
+
+const estadoAdmin = ref('')
+
+onMounted(async () => {
+  try {
+    const respuesta = await api.adminEstado()
+    estadoAdmin.value = respuesta?.existe ? 'Certificado activo ✓' : 'Sin certificado'
+  } catch {
+    estadoAdmin.value = ''
+  }
+})
+</script>
+
+<style scoped>
+.hub {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.hub-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-5);
+}
+
+.zona {
+  display: block;
+  background: var(--color-carta);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-sello);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-1);
+  padding: var(--esp-5);
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.zona:hover {
+  box-shadow: var(--sombra-2);
+}
+
+.zona-usuario {
+  border-top-color: var(--color-laton);
+}
+
+.zona-cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+}
+
+.zona-icono {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--color-sello);
+}
+
+.zona-usuario .zona-icono {
+  color: var(--color-laton);
+}
+
+.zona h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.zona p {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-tinta-suave);
+  font-size: 14px;
+}
+
+.microbadge {
+  margin-left: auto;
+  padding: var(--esp-1) var(--esp-2);
+  border-radius: 999px;
+  background: var(--color-sello-tinte);
+  color: var(--color-sello);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.zona-tareas {
+  list-style: none;
+  margin: var(--esp-5) 0 0;
+  padding: var(--esp-3) 0 0;
+  border-top: 1px solid var(--color-borde);
+  display: grid;
+  gap: var(--esp-2);
+  color: var(--color-tinta);
+  font-weight: 600;
+}
+
+.hub-confianza {
+  margin: var(--esp-6) 0 0;
+  text-align: center;
+  font-family: var(--fuente-marca);
+  color: var(--color-tinta-suave);
+}
+
+@media (max-width: 720px) {
+  .hub-tarjetas {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

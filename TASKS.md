@@ -141,7 +141,7 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
 - [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `BLOQUEADA` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 
-> Verificación: `php artisan test` → 49 tests, 239 assertions. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
+> Verificación: `php artisan test` → 70 tests, 369 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 

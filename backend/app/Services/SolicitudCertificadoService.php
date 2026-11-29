@@ -11,7 +11,7 @@ use App\Repositories\AdminRepository;
 use App\Repositories\SolicitudCertificadoRepository;
 use App\Repositories\UsuarioRepository;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
+use Throwable;
 
 /**
  * Solicitudes de certificado (flujo por folio) — T3.7 y T3.8.
@@ -27,8 +27,7 @@ class SolicitudCertificadoService
         private readonly SolicitudCertificadoRepository $solicitudes,
         private readonly AdminRepository $admins,
         private readonly UsuarioRepository $usuarios,
-    ) {
-    }
+    ) {}
 
     /**
      * Solicitudes de certificado pendientes de firma.
@@ -55,7 +54,7 @@ class SolicitudCertificadoService
     /**
      * Firma el CSR de una solicitud pendiente y guarda el certificado.
      *
-     * @param string $llaveAdminPem Contenido de la llave privada del admin (del request).
+     * @param  string  $llaveAdminPem  Contenido de la llave privada del admin (del request).
      * @return array{mensaje: string, certificado_id: int, folio: string}
      *
      * @throws ApiException SOLICITUD_NO_ENCONTRADA | SOLICITUD_YA_FIRMADA | SIN_CERT_ADMIN | LLAVE_ADMIN_INVALIDA | ERROR_CRIPTO
@@ -81,7 +80,7 @@ class SolicitudCertificadoService
             );
         }
 
-        $emisor = new FirmaElectronicaAdmin();
+        $emisor = new FirmaElectronicaAdmin;
         $emisor->setCertificado($certificadoAdmin->certificado_pem);
         $emisor->setLlavePrivada($llaveAdminPem);
 
@@ -104,7 +103,11 @@ class SolicitudCertificadoService
                 'huella' => FirmaElectronica::huellaDe($certificadoPem),
                 'vigente' => true,
             ];
-        } catch (RuntimeException) {
+        } catch (ApiException $e) {
+            throw $e;
+        } catch (Throwable) {
+            // Un CSR ilegible puede llegar como RuntimeException o como
+            // ErrorException (Laravel convierte el warning de OpenSSL).
             throw new ApiException(
                 'ERROR_CRIPTO',
                 'No se pudo firmar el certificado. Intenta de nuevo; si el problema continúa, avisa al equipo.',

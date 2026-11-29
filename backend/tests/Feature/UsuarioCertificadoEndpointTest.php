@@ -246,7 +246,7 @@ class UsuarioCertificadoEndpointTest extends TestCase
 
         // Firmado por el admin, a nombre del usuario, y corresponde a la llave que se le entregó.
         $this->assertSame(1, openssl_x509_verify($certificado, $admin['certificado']));
-        $this->assertSame($datos['nombre'], $info['subject']['CN']);
+        $this->assertSame($datos['nombre'], ((object) $info['subject'])->CN);
         $this->assertStringContainsString('CA:FALSE', $info['extensions']['basicConstraints']);
         $this->assertTrue(openssl_x509_check_private_key($certificado, openssl_pkey_get_private($llaveUsuario)));
 

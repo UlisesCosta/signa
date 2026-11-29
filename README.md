@@ -13,14 +13,10 @@ Sistema web de firma digital interno (proyecto final de Sistemas Operativos, Tem
 
 1. **Panel de administrador:** genera su llave privada, llave pública y certificado autofirmado (se descargan los tres archivos). Solo el **certificado** (información pública) se guarda en la base de datos; la **llave privada se descarta**. Puede regenerarlos, con advertencia de que invalida todos los certificados de usuario emitidos.
 
-2. **Emisión del certificado de usuario:** el usuario genera su llave privada, llave pública y su certificado, que debe quedar **firmado por el administrador**. Como la llave privada del admin **no se almacena**, se solicita temporalmente al momento de firmar:
-
-   1. El administrador carga su llave privada (archivo).
-   2. El sistema la utiliza para firmar el certificado del usuario.
-   3. Se entrega el certificado firmado (junto con las llaves del usuario).
-   4. Se descarta la llave privada del admin de la memoria de trabajo.
-
-   Falla con mensaje claro si todavía no existe un certificado de administrador.
+2. **Emisión del certificado de usuario (por folio):** en dos pasos.
+   - **Solicitud (usuario):** el usuario ingresa sus datos; el sistema genera su par de llaves + un CSR, guarda la solicitud como pendiente y devuelve un **folio** + la llave privada del usuario para descarga (que se descarta del servidor).
+   - **Firma (admin):** el admin ve las solicitudes pendientes, carga **su llave privada** (temporal, nunca se guarda) y firma el CSR.
+   - **Descarga (usuario):** el usuario ingresa su folio (+ nombre/correo) y descarga su certificado firmado; el folio se caduca tras la descarga (no se puede volver a usar).
 
 3. **Solicitud de empleo:** el usuario llena el formulario, sube su llave privada y su certificado; el sistema firma la solicitud y guarda datos, firma y certificado.
 
@@ -252,7 +248,10 @@ Todo el criptosistema usa estos valores:
 |---|---|
 | `GET /api/admin/estado` | Indica si existe certificado de administrador |
 | `POST /api/admin/certificado` | Genera o regenera llaves y certificado autofirmado; devuelve los 3 archivos |
-| `POST /api/usuarios/certificado` | Genera llaves y certificado firmado por el admin (recibe la llave privada del admin como archivo, que se usa y descarta); error `SIN_CERT_ADMIN` si no hay certificado de admin |
+| `POST /api/usuarios/certificado/solicitud` | Genera el par de llaves + CSR del usuario, guarda la solicitud como pendiente y devuelve el **folio** + la llave privada para descarga |
+| `GET /api/usuarios/certificado/descargar` | Recibe folio + nombre/correo y devuelve el certificado firmado; **caduca el folio** tras la descarga |
+| `GET /api/admin/solicitudes-certificado` | Lista solicitudes de certificado pendientes |
+| `POST /api/admin/solicitudes-certificado/{id}/firmar` | El admin firma el CSR con su llave privada (cargada temporalmente, nunca se guarda) |
 | `POST /api/solicitudes` | Recibe datos, llave privada (archivo) y certificado (archivo); firma y guarda |
 | `GET /api/solicitudes` | Lista solicitudes con sus dos verificaciones |
 
@@ -267,6 +266,7 @@ Todo el criptosistema usa estos valores:
 - `administrador`: id, nombre, organización, correo, fecha (sin llave privada).
 - `certificado`: id, tipo (admin/usuario), PEM del certificado, llave pública PEM, huella (SHA-512), fecha, id del emisor, id del usuario, vigente.
 - `usuario`: id, nombre, organización, correo, fecha.
+- `solicitud_certificado`: id, folio (único), nombre, organización, correo, CSR (PEM), estado (`pendiente`/`firmado`), certificado_id, fecha.
 - `solicitud_empleo`: id, id de usuario, datos, firma (hex SHA-512), id de certificado adjunto, fecha.
 
 Ninguna tabla guarda llaves privadas: solo certificados (PEM) y llaves públicas, que son información pública. La llave privada existe únicamente en memoria durante la operación que la usa, y se descarta al terminar.

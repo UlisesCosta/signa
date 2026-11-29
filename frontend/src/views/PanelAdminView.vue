@@ -1,14 +1,32 @@
 <script setup>
-import { ref, reactive, computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { obtenerEstadoAdmin, generarCertificadoAdmin } from '@/services/adminService'
 import { ApiError } from '@/api/httpClient'
 import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargarArchivo'
-import SpinnerCarga from '@/components/SpinnerCarga.vue'
-import AlertaMensaje from '@/components/AlertaMensaje.vue'
-import ModalAdvertencia from '@/components/ModalRegenerarCertificado.vue'
+import { useFormularioValidado } from '@/composables/useFormularioValidado'
+import BaseButton from '@/components/BaseButton.vue'
+import BaseField from '@/components/BaseField.vue'
+import BaseInput from '@/components/BaseInput.vue'
+import BaseSelect from '@/components/BaseSelect.vue'
+import BaseAlert from '@/components/BaseAlert.vue'
+import BaseSpinner from '@/components/BaseSpinner.vue'
+import BaseBadge from '@/components/BaseBadge.vue'
+import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
 const TAMANOS_LLAVE = [2048, 3072, 4096]
+const OPCIONES_LLAVE = TAMANOS_LLAVE.map((t) => ({ value: t, label: `${t} bits` }))
 const CODIGOS_DESINCRONIZADOS = ['CERT_ADMIN_EXISTENTE', 'SIN_CERT_ADMIN']
+
+// Traducción de códigos de la API a texto; si no hay traducción se usa el mensaje del servidor
+const MENSAJES_CODIGO = {
+  SIN_CERT_ADMIN: 'Aún no existe un certificado de administrador.',
+  CERT_ADMIN_EXISTENTE: 'Ya existe un certificado de administrador. Confirma la regeneración para reemplazarlo.',
+  DATOS_INVALIDOS: 'Los datos del certificado son inválidos. Revisa los campos marcados.',
+  ERROR_RED: 'No se pudo conectar con el servidor. Verifica que la API esté en ejecución.',
+  RESPUESTA_INCOMPLETA: 'El servidor no devolvió los 3 archivos esperados.',
+  RESPUESTA_INVALIDA: 'La respuesta del servidor no tiene un formato válido.'
+}
 
 const valoresIniciales = () => ({
   commonName: '',
@@ -22,24 +40,44 @@ const valoresIniciales = () => ({
   tamanoLlave: 2048
 })
 
+const reglas = {
+  commonName: [
+    { validar: (v) => !!String(v).trim(), mensaje: 'El nombre común (CN) es obligatorio.' },
+    { validar: (v) => String(v).trim().length <= 64, mensaje: 'Máximo 64 caracteres.' }
+  ],
+  organizacion: [{ validar: (v) => !!String(v).trim(), mensaje: 'La organización es obligatoria.' }],
+  pais: [{ validar: (v) => /^[A-Za-z]{2}$/.test(String(v).trim()), mensaje: 'Usa el código ISO de 2 letras (p. ej. MX).' }],
+  correo: [{
+    validar: (v) => !String(v).trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()),
+    mensaje: 'Correo electrónico no válido.'
+  }],
+  diasValidez: [{
+    validar: (v) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 3650,
+    mensaje: 'Debe ser un entero entre 1 y 3650.'
+  }],
+  tamanoLlave: [{ validar: (v) => TAMANOS_LLAVE.includes(Number(v)), mensaje: 'Tamaño de llave no permitido.' }]
+}
+
+const { datos: form, errorVisible, marcarTocado, alEnviar } = useFormularioValidado(valoresIniciales(), reglas)
+
 const estado = ref(null)
 const cargandoEstado = ref(false)
 const errorEstado = ref(null)
 const procesando = ref(false)
 const alerta = ref(null)
 const mostrarModal = ref(false)
-const form = reactive(valoresIniciales())
-const errores = reactive({})
 // Solo en memoria mientras la vista está montada; nunca en localStorage/sessionStorage/IndexedDB
 const archivosPendientes = shallowRef([])
 
 const existeCertificado = computed(() => estado.value?.existe === true)
-const textoBoton = computed(() => (existeCertificado.value ? 'Regenerar certificado' : 'Generar certificado'))
+const bloqueado = computed(() => procesando.value || cargandoEstado.value || !!errorEstado.value)
 
 let controladorEstado = null
 
 function normalizarError(err, mensajePorDefecto) {
-  if (err instanceof ApiError) return { codigo: err.codigo, mensaje: err.mensaje }
+  if (err instanceof ApiError) {
+    return { codigo: err.codigo, mensaje: MENSAJES_CODIGO[err.codigo] ?? err.mensaje }
+  }
   return { codigo: 'ERROR_INESPERADO', mensaje: mensajePorDefecto }
 }
 
@@ -66,28 +104,6 @@ async function cargarEstado() {
   }
 }
 
-function validar() {
-  Object.keys(errores).forEach((k) => delete errores[k])
-
-  const cn = form.commonName.trim()
-  if (!cn) errores.commonName = 'El nombre común (CN) es obligatorio.'
-  else if (cn.length > 64) errores.commonName = 'Máximo 64 caracteres.'
-
-  if (!form.organizacion.trim()) errores.organizacion = 'La organización es obligatoria.'
-
-  if (!/^[A-Za-z]{2}$/.test(form.pais.trim())) errores.pais = 'Usa el código ISO de 2 letras (p. ej. MX).'
-
-  const correo = form.correo.trim()
-  if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) errores.correo = 'Correo electrónico no válido.'
-
-  const dias = Number(form.diasValidez)
-  if (!Number.isInteger(dias) || dias < 1 || dias > 3650) errores.diasValidez = 'Debe ser un entero entre 1 y 3650.'
-
-  if (!TAMANOS_LLAVE.includes(Number(form.tamanoLlave))) errores.tamanoLlave = 'Tamaño de llave no permitido.'
-
-  return Object.keys(errores).length === 0
-}
-
 function construirPayload(regenerar) {
   return {
     regenerar,
@@ -103,14 +119,17 @@ function construirPayload(regenerar) {
   }
 }
 
-function alEnviar() {
+function alEnviarFormulario() {
   alerta.value = null
-  if (!validar()) {
-    alerta.value = { tipo: 'error', titulo: 'Revisa el formulario', mensaje: 'Hay campos con datos inválidos.', codigo: '' }
-    return
-  }
-  if (existeCertificado.value) mostrarModal.value = true
-  else ejecutarGeneracion(false)
+  alEnviar(() => {
+    if (existeCertificado.value) mostrarModal.value = true
+    else ejecutarGeneracion(false)
+  })
+}
+
+function confirmarRegeneracion() {
+  mostrarModal.value = false
+  ejecutarGeneracion(true)
 }
 
 async function ejecutarGeneracion(regenerar) {
@@ -123,7 +142,7 @@ async function ejecutarGeneracion(regenerar) {
     data = await generarCertificadoAdmin(construirPayload(regenerar))
     const archivos = Array.isArray(data.archivos) ? data.archivos : []
     if (archivos.length !== 3 || archivos.some((a) => !a?.nombre || !a?.contenidoBase64)) {
-      throw new ApiError({ codigo: 'RESPUESTA_INCOMPLETA', mensaje: 'El servidor no devolvió los 3 archivos esperados.' })
+      throw new ApiError({ codigo: 'RESPUESTA_INCOMPLETA', mensaje: MENSAJES_CODIGO.RESPUESTA_INCOMPLETA })
     }
     archivosPendientes.value = archivos
     estado.value = { existe: true, certificado: data.certificado ?? null }
@@ -131,25 +150,19 @@ async function ejecutarGeneracion(regenerar) {
     const { codigo, mensaje } = normalizarError(err, 'Ocurrió un error inesperado al generar el certificado.')
     alerta.value = {
       tipo: 'error',
-      titulo: regenerar ? 'No se pudo regenerar el certificado' : 'No se pudo generar el certificado',
-      mensaje,
+      mensaje: `${regenerar ? 'No se pudo regenerar el certificado.' : 'No se pudo generar el certificado.'} ${mensaje}`,
       codigo
     }
-    mostrarModal.value = false
     procesando.value = false
     if (CODIGOS_DESINCRONIZADOS.includes(codigo)) cargarEstado()
     return
   }
 
-  mostrarModal.value = false
-
   try {
     await descargarArchivosBase64(archivosPendientes.value)
     alerta.value = {
       tipo: 'exito',
-      titulo: regenerar ? 'Certificado regenerado' : 'Certificado generado',
       mensaje: `${data.mensaje ?? 'Operación completada.'} Se descargaron los 3 archivos.`,
-      codigo: '',
       pasos: regenerar
         ? [
             'Guarda la nueva llave privada en un lugar seguro y elimina la anterior.',
@@ -165,9 +178,8 @@ async function ejecutarGeneracion(regenerar) {
     }
   } catch {
     alerta.value = {
-      tipo: 'advertencia',
-      titulo: 'Certificado creado, pero la descarga falló',
-      mensaje: 'Usa los botones de descarga de abajo antes de salir de esta página.',
+      tipo: 'aviso',
+      mensaje: 'El certificado se creó, pero la descarga falló. Usa los botones de descarga de abajo antes de salir de esta página.',
       codigo: 'ERROR_DESCARGA'
     }
   } finally {
@@ -179,7 +191,7 @@ function descargarUno(archivo) {
   try {
     descargarBase64(archivo.nombre, archivo.contenidoBase64, archivo.mime)
   } catch {
-    alerta.value = { tipo: 'error', titulo: 'Error de descarga', mensaje: `No se pudo descargar ${archivo.nombre}.`, codigo: 'ERROR_DESCARGA' }
+    alerta.value = { tipo: 'error', mensaje: `No se pudo descargar ${archivo.nombre}.`, codigo: 'ERROR_DESCARGA' }
   }
 }
 
@@ -189,7 +201,6 @@ function limpiarArchivos() {
 
 function restablecerFormulario() {
   Object.assign(form, valoresIniciales())
-  Object.keys(errores).forEach((k) => delete errores[k])
 }
 
 onMounted(cargarEstado)
@@ -200,169 +211,169 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="admin">
-    <header class="admin__encabezado">
+  <section class="view panel-admin">
+    <header class="panel-admin__encabezado">
       <h1>Panel de administrador</h1>
-      <p>Gestión del certificado autofirmado del administrador (raíz de la cadena de confianza).</p>
+      <p class="texto-suave">Gestión del certificado autofirmado del administrador (raíz de la cadena de confianza).</p>
     </header>
 
-    <AlertaMensaje
-      v-if="alerta"
-      :tipo="alerta.tipo"
-      :titulo="alerta.titulo"
-      :mensaje="alerta.mensaje"
-      :codigo="alerta.codigo"
-      @cerrar="alerta = null"
-    >
-      <ol v-if="alerta.pasos?.length" class="admin__pasos">
+    <div v-if="alerta" class="panel-admin__alerta">
+      <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" cerrable @cerrar="alerta = null" />
+      <ol v-if="alerta.pasos?.length" class="panel-admin__pasos">
         <li v-for="paso in alerta.pasos" :key="paso">{{ paso }}</li>
       </ol>
-    </AlertaMensaje>
+      <p v-if="alerta.codigo" class="panel-admin__codigo">Código: {{ alerta.codigo }}</p>
+    </div>
 
     <!-- Estado del certificado -->
-    <article class="tarjeta">
+    <article class="tarjeta tarjeta--clave">
       <div class="tarjeta__cabecera">
         <h2>Estado del certificado</h2>
-        <button type="button" class="btn btn--enlace" :disabled="cargandoEstado || procesando" @click="cargarEstado">
-          Actualizar
-        </button>
+        <BaseButton variante="texto" texto="Actualizar" :disabled="cargandoEstado || procesando" @click="cargarEstado" />
       </div>
 
-      <SpinnerCarga v-if="cargandoEstado" texto="Consultando estado…" />
+      <div class="tarjeta__cuerpo">
+        <BaseSpinner v-if="cargandoEstado" activo etiqueta="Consultando estado…" />
 
-      <AlertaMensaje
-        v-else-if="errorEstado"
-        tipo="error"
-        titulo="No se pudo consultar el estado"
-        :mensaje="errorEstado.mensaje"
-        :codigo="errorEstado.codigo"
-        :cerrable="false"
-      >
-        <button type="button" class="btn btn--secundario btn--chico" @click="cargarEstado">Reintentar</button>
-      </AlertaMensaje>
+        <template v-else-if="errorEstado">
+          <BaseAlert tipo="error" :mensaje="errorEstado.mensaje" />
+          <p class="panel-admin__codigo">Código: {{ errorEstado.codigo }}</p>
+          <BaseButton variante="secundario" texto="Reintentar" @click="cargarEstado" />
+        </template>
 
-      <template v-else-if="estado">
-        <p class="insignia" :class="existeCertificado ? 'insignia--ok' : 'insignia--pendiente'">
-          {{ existeCertificado ? 'Certificado de administrador activo' : 'Aún no existe certificado de administrador' }}
-        </p>
+        <template v-else-if="estado">
+          <BaseBadge
+            :tipo="existeCertificado ? 'exito' : 'aviso'"
+            :texto="existeCertificado ? 'Certificado de administrador activo' : 'Aún no existe certificado de administrador'"
+          />
 
-        <dl v-if="existeCertificado && estado.certificado" class="detalles">
-          <dt>Sujeto</dt><dd>{{ estado.certificado.sujeto ?? '—' }}</dd>
-          <dt>Emisor</dt><dd>{{ estado.certificado.emisor ?? '—' }}</dd>
-          <dt>Número de serie</dt><dd class="mono">{{ estado.certificado.numeroSerie ?? '—' }}</dd>
-          <dt>Huella SHA-256</dt><dd class="mono">{{ estado.certificado.huellaSha256 ?? '—' }}</dd>
-          <dt>Válido desde</dt><dd>{{ formatearFecha(estado.certificado.validoDesde) }}</dd>
-          <dt>Válido hasta</dt><dd>{{ formatearFecha(estado.certificado.validoHasta) }}</dd>
-        </dl>
-        <p v-else-if="!existeCertificado" class="texto-tenue">
-          Genera el certificado de administrador para poder emitir certificados de usuario y firmar documentos.
-        </p>
-      </template>
+          <dl v-if="existeCertificado && estado.certificado" class="detalles">
+            <dt>Sujeto</dt><dd>{{ estado.certificado.sujeto ?? '—' }}</dd>
+            <dt>Emisor</dt>
+            <dd class="detalles__emisor">
+              {{ estado.certificado.emisor ?? '—' }}
+              <BaseBadge tipo="laton" texto="Autofirmado" />
+            </dd>
+            <dt>Número de serie</dt><dd><code class="dato">{{ estado.certificado.numeroSerie ?? '—' }}</code></dd>
+            <dt>Huella SHA-256</dt><dd><code class="dato">{{ estado.certificado.huellaSha256 ?? '—' }}</code></dd>
+            <dt>Válido desde</dt><dd>{{ formatearFecha(estado.certificado.validoDesde) }}</dd>
+            <dt>Válido hasta</dt><dd>{{ formatearFecha(estado.certificado.validoHasta) }}</dd>
+          </dl>
+          <p v-else-if="!existeCertificado" class="texto-suave">
+            Genera el certificado de administrador para poder emitir certificados de usuario y firmar documentos.
+          </p>
+        </template>
+      </div>
     </article>
 
     <!-- Formulario -->
     <article class="tarjeta">
-      <h2>{{ existeCertificado ? 'Regenerar certificado' : 'Generar certificado' }}</h2>
+      <div class="tarjeta__cabecera">
+        <h2>{{ existeCertificado ? 'Regenerar certificado' : 'Generar certificado' }}</h2>
+      </div>
 
-      <form class="formulario" novalidate @submit.prevent="alEnviar">
-        <fieldset :disabled="procesando || cargandoEstado || !!errorEstado">
-          <div class="campo campo--completo">
-            <label for="cn">Nombre común (CN) *</label>
-            <input id="cn" v-model="form.commonName" type="text" maxlength="64" placeholder="Administrador SSL" :aria-invalid="!!errores.commonName" />
-            <small v-if="errores.commonName" class="error">{{ errores.commonName }}</small>
-          </div>
+      <form class="tarjeta__cuerpo formulario" novalidate @submit.prevent="alEnviarFormulario">
+        <fieldset :disabled="bloqueado">
+          <BaseField class="campo--completo" label="Nombre común (CN)" requerido :error="errorVisible.commonName">
+            <template #default="{ id, errorId, invalido }">
+              <BaseInput :id="id" v-model="form.commonName" name="commonName" maxlength="64" placeholder="Administrador Signa"
+                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('commonName')" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="o">Organización (O) *</label>
-            <input id="o" v-model="form.organizacion" type="text" maxlength="64" :aria-invalid="!!errores.organizacion" />
-            <small v-if="errores.organizacion" class="error">{{ errores.organizacion }}</small>
-          </div>
+          <BaseField label="Organización (O)" requerido :error="errorVisible.organizacion">
+            <template #default="{ id, errorId, invalido }">
+              <BaseInput :id="id" v-model="form.organizacion" name="organizacion" maxlength="64"
+                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('organizacion')" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="ou">Unidad organizacional (OU)</label>
-            <input id="ou" v-model="form.unidadOrganizacional" type="text" maxlength="64" />
-          </div>
+          <BaseField label="Unidad organizacional (OU)">
+            <template #default="{ id }">
+              <BaseInput :id="id" v-model="form.unidadOrganizacional" name="unidadOrganizacional" maxlength="64" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="l">Localidad (L)</label>
-            <input id="l" v-model="form.localidad" type="text" maxlength="64" />
-          </div>
+          <BaseField label="Localidad (L)">
+            <template #default="{ id }">
+              <BaseInput :id="id" v-model="form.localidad" name="localidad" maxlength="64" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="st">Estado (ST)</label>
-            <input id="st" v-model="form.estado" type="text" maxlength="64" />
-          </div>
+          <BaseField label="Estado (ST)">
+            <template #default="{ id }">
+              <BaseInput :id="id" v-model="form.estado" name="estado" maxlength="64" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="c">País (C) *</label>
-            <input id="c" v-model="form.pais" type="text" maxlength="2" class="mayus" :aria-invalid="!!errores.pais" />
-            <small v-if="errores.pais" class="error">{{ errores.pais }}</small>
-          </div>
+          <BaseField label="País (C)" requerido ayuda="Código ISO de 2 letras." :error="errorVisible.pais">
+            <template #default="{ id, errorId, helpId, invalido }">
+              <BaseInput :id="id" v-model="form.pais" name="pais" maxlength="2" class="mayus"
+                :invalido="invalido" :aria-describedby="`${helpId} ${errorId}`" @blur="marcarTocado('pais')" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="correo">Correo electrónico</label>
-            <input id="correo" v-model="form.correo" type="email" :aria-invalid="!!errores.correo" />
-            <small v-if="errores.correo" class="error">{{ errores.correo }}</small>
-          </div>
+          <BaseField label="Correo electrónico" :error="errorVisible.correo">
+            <template #default="{ id, errorId, invalido }">
+              <BaseInput :id="id" v-model="form.correo" name="correo" type="email"
+                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('correo')" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="dias">Días de validez *</label>
-            <input id="dias" v-model.number="form.diasValidez" type="number" min="1" max="3650" :aria-invalid="!!errores.diasValidez" />
-            <small v-if="errores.diasValidez" class="error">{{ errores.diasValidez }}</small>
-          </div>
+          <BaseField label="Días de validez" requerido :error="errorVisible.diasValidez">
+            <template #default="{ id, errorId, invalido }">
+              <BaseInput :id="id" v-model="form.diasValidez" name="diasValidez" type="number" min="1" max="3650"
+                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('diasValidez')" />
+            </template>
+          </BaseField>
 
-          <div class="campo">
-            <label for="llave">Tamaño de llave RSA *</label>
-            <select id="llave" v-model.number="form.tamanoLlave" :aria-invalid="!!errores.tamanoLlave">
-              <option v-for="t in TAMANOS_LLAVE" :key="t" :value="t">{{ t }} bits</option>
-            </select>
-            <small v-if="errores.tamanoLlave" class="error">{{ errores.tamanoLlave }}</small>
-          </div>
+          <BaseField label="Tamaño de llave RSA" requerido :error="errorVisible.tamanoLlave">
+            <template #default="{ id, errorId, invalido }">
+              <BaseSelect :id="id" v-model="form.tamanoLlave" name="tamanoLlave" :opciones="OPCIONES_LLAVE"
+                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('tamanoLlave')" />
+            </template>
+          </BaseField>
         </fieldset>
 
         <div class="formulario__acciones">
-          <button type="button" class="btn btn--secundario" :disabled="procesando" @click="restablecerFormulario">
-            Limpiar
-          </button>
-          <button
+          <BaseButton variante="secundario" texto="Limpiar" :disabled="procesando" @click="restablecerFormulario" />
+          <BaseButton
             type="submit"
-            class="btn"
-            :class="existeCertificado ? 'btn--peligro' : 'btn--primario'"
-            :disabled="procesando || cargandoEstado || !!errorEstado"
-          >
-            <SpinnerCarga v-if="procesando && !mostrarModal" :tamano="16" texto="" en-linea />
-            {{ procesando ? 'Generando…' : textoBoton }}
-          </button>
+            :variante="existeCertificado ? 'peligro' : 'primario'"
+            :texto="existeCertificado ? 'Regenerar certificado' : 'Generar certificado'"
+            :cargando="procesando"
+            :disabled="bloqueado"
+          />
         </div>
       </form>
     </article>
 
     <!-- Descargas pendientes (solo memoria) -->
-    <article v-if="archivosPendientes.length" class="tarjeta tarjeta--aviso">
-      <h2>Archivos generados</h2>
-      <p class="texto-tenue">
-        Si alguna descarga no se completó, descárgala aquí. Estos archivos no se guardan en el navegador y
-        se descartan al salir de la página.
-      </p>
-      <ul class="descargas">
-        <li v-for="archivo in archivosPendientes" :key="archivo.nombre">
-          <span class="mono">{{ archivo.nombre }}</span>
-          <button type="button" class="btn btn--secundario btn--chico" @click="descargarUno(archivo)">Descargar</button>
-        </li>
-      </ul>
-      <button type="button" class="btn btn--primario btn--chico" @click="limpiarArchivos">
-        Ya los guardé, descartar de memoria
-      </button>
+    <article v-if="archivosPendientes.length" class="tarjeta">
+      <div class="tarjeta__cabecera">
+        <h2>Archivos generados</h2>
+      </div>
+      <div class="tarjeta__cuerpo">
+        <BannerLlaveEfimera>
+          La llave privada solo existe en esta pestaña: guárdala ahora. No se almacena en el navegador y se descarta al salir.
+        </BannerLlaveEfimera>
+        <ul class="descargas">
+          <li v-for="archivo in archivosPendientes" :key="archivo.nombre">
+            <code class="dato">{{ archivo.nombre }}</code>
+            <BaseButton variante="secundario" texto="Descargar" @click="descargarUno(archivo)" />
+          </li>
+        </ul>
+        <BaseButton variante="texto" texto="Ya los guardé, descartar de memoria" @click="limpiarArchivos" />
+      </div>
     </article>
 
     <ModalAdvertencia
-      :visible="mostrarModal"
+      :abierto="mostrarModal"
       titulo="Regenerar certificado de administrador"
       texto-confirmar="Sí, regenerar"
-      texto-confirmacion="Entiendo que el certificado y la llave actuales quedarán invalidados."
-      :procesando="procesando"
+      texto-cancelar="Cancelar"
       @cancelar="mostrarModal = false"
-      @confirmar="ejecutarGeneracion(true)"
+      @confirmar="confirmarRegeneracion"
     >
       <p>Ya existe un certificado de administrador. Al regenerarlo:</p>
       <ul>
@@ -376,49 +387,86 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.admin { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #0f172a; }
-.admin__encabezado h1 { margin: 0 0 .25rem; }
-.admin__encabezado p { margin: 0 0 1.5rem; color: #475569; }
-.admin__pasos { margin: .5rem 0 0; padding-left: 1.2rem; }
+.panel-admin {
+  max-width: 720px;
+  margin: var(--esp-6) auto;
+  padding: var(--esp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+}
+.panel-admin__encabezado h1 { margin: 0 0 var(--esp-1); font-size: 24px; font-weight: 600; color: var(--color-tinta); }
+.panel-admin__encabezado p { margin: 0; }
+.texto-suave { color: var(--color-tinta-suave); }
 
-.tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
-.tarjeta--aviso { border-color: #fcd34d; background: #fffdf5; }
-.tarjeta h2 { margin: 0 0 1rem; font-size: 1.15rem; }
-.tarjeta__cabecera { display: flex; justify-content: space-between; align-items: center; }
+.panel-admin__pasos { margin: var(--esp-2) 0 0; padding-left: var(--esp-5); color: var(--color-tinta); font-size: 14px; }
+.panel-admin__codigo { margin: var(--esp-1) 0 0; font-family: var(--fuente-datos); font-size: 13px; color: var(--color-tinta-suave); }
 
-.insignia { display: inline-block; padding: .35rem .75rem; border-radius: 999px; font-weight: 600; font-size: .9rem; margin: 0 0 1rem; }
-.insignia--ok { background: #dcfce7; color: #166534; }
-.insignia--pendiente { background: #fef3c7; color: #92400e; }
+.tarjeta {
+  background: var(--color-carta);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-1);
+  overflow: hidden;
+}
+.tarjeta--clave { border-top: 3px solid var(--color-laton); }
+.tarjeta__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-5);
+  background: var(--color-papel);
+  border-bottom: 1px solid var(--color-borde);
+}
+.tarjeta__cabecera h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--color-tinta); }
+.tarjeta__cuerpo { padding: var(--esp-5); display: flex; flex-direction: column; gap: var(--esp-4); }
 
-.detalles { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; margin: 0; }
-.detalles dt { font-weight: 600; color: #475569; }
-.detalles dd { margin: 0; word-break: break-all; }
-.mono { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
-.texto-tenue { color: #64748b; }
+.detalles { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-2) var(--esp-4); margin: 0; }
+.detalles dt { font-size: 13px; font-weight: 600; color: var(--color-tinta-suave); }
+.detalles dd { margin: 0; color: var(--color-tinta); word-break: break-all; }
+.detalles__emisor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
-.formulario fieldset { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
-.campo { display: flex; flex-direction: column; gap: .3rem; }
+.dato {
+  font-family: var(--fuente-datos);
+  font-size: 13px;
+  background: var(--color-papel);
+  border-radius: var(--radio-sm);
+  padding: 2px var(--esp-2);
+  word-break: break-all;
+}
+
+.formulario fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--esp-4);
+}
 .campo--completo { grid-column: 1 / -1; }
-.campo label { font-weight: 600; font-size: .9rem; }
-.campo input, .campo select { padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
-.campo input:focus, .campo select:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
-.campo [aria-invalid='true'] { border-color: #dc2626; }
 .mayus { text-transform: uppercase; }
-.error { color: #b91c1c; font-size: .8rem; }
-.formulario__acciones { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
+.formulario__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-3);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--color-borde);
+}
 
-.descargas { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; }
-.descargas li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-
-.btn { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1.2rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
-.btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn--primario { background: #2563eb; color: #fff; }
-.btn--peligro { background: #dc2626; color: #fff; }
-.btn--secundario { background: #e2e8f0; color: #0f172a; }
-.btn--enlace { background: none; color: #2563eb; padding: .25rem .5rem; }
-.btn--chico { padding: .35rem .8rem; font-size: .85rem; }
+.descargas { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-2); }
+.descargas li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+}
 
 @media (max-width: 640px) {
+  .panel-admin { margin: var(--esp-4) var(--esp-4); padding: var(--esp-4); }
   .formulario fieldset { grid-template-columns: 1fr; }
   .detalles { grid-template-columns: 1fr; }
 }

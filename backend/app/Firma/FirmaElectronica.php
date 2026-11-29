@@ -238,12 +238,38 @@ abstract class FirmaElectronica
             throw new LogicException('Todavía no hay certificado del cual calcular la huella.');
         }
 
-        $huella = openssl_x509_fingerprint($certificado, self::DIGEST);
+        return self::huellaDe($certificado);
+    }
+
+    /**
+     * Huella (fingerprint) SHA-512 de un certificado en PEM (128 caracteres hex).
+     */
+    public static function huellaDe(string $certificadoPem): string
+    {
+        $huella = openssl_x509_fingerprint($certificadoPem, self::DIGEST);
         if ($huella === false) {
             throw new RuntimeException('No se pudo calcular la huella del certificado.');
         }
 
         return $huella;
+    }
+
+    /**
+     * Llave pública (PEM) contenida en un CSR.
+     */
+    public static function extraerLlavePublicaDeCsr(string $csrPem): string
+    {
+        $llave = openssl_csr_get_public_key($csrPem);
+        if ($llave === false) {
+            throw new RuntimeException('No se pudo leer la llave pública del CSR.');
+        }
+
+        $detalles = openssl_pkey_get_details($llave);
+        if ($detalles === false || empty($detalles['key'])) {
+            throw new RuntimeException('No se pudo obtener la llave pública del CSR.');
+        }
+
+        return $detalles['key'];
     }
 
     /**
@@ -253,6 +279,67 @@ abstract class FirmaElectronica
      * común está en emitirCertificado().
      */
     abstract public function generarCertificado();
+
+    /**
+     * Crea el CSR de esta entidad (llaves + datos del titular) y lo exporta en PEM.
+     *
+     * Se usa en el flujo por folio: el usuario crea su CSR (T2.1) y el admin lo
+     * firma después con firmarCsr() (T3.8).
+     *
+     * @throws LogicException   Si no hay llave privada cargada.
+     * @throws RuntimeException Si OpenSSL no puede crear o exportar el CSR.
+     */
+    public function crearCsr(): string
+    {
+        $llave = $this->cargarLlavePrivada();
+
+        $csr = openssl_csr_new($this->nombreDistinguido(), $llave, $this->opcionesOpenssl());
+        if ($csr === false) {
+            throw new RuntimeException('No se pudo crear la solicitud de certificado.');
+        }
+
+        if (!openssl_csr_export($csr, $csrPem)) {
+            throw new RuntimeException('No se pudo exportar la solicitud de certificado.');
+        }
+
+        return $csrPem;
+    }
+
+    /**
+     * Firma un CSR con la llave privada y el certificado de esta entidad (emisor).
+     *
+     * Si esta entidad todavía no tiene certificado, el resultado es autofirmado
+     * (el caso de la raíz). Se usa en T3.8 (el admin firma el CSR del usuario) y
+     * como base de emitirCertificado().
+     *
+     * @param string $extensiones Sección de openssl.cnf (CA o usuario).
+     *
+     * @throws LogicException   Si no hay llave privada cargada.
+     * @throws RuntimeException Si OpenSSL falla.
+     */
+    public function firmarCsr(string $csrPem, string $extensiones): string
+    {
+        $llave = $this->cargarLlavePrivada();
+        $certificado = $this->getCertificado();
+
+        $x509 = openssl_csr_sign(
+            $csrPem,
+            $certificado,
+            $llave,
+            self::VIGENCIA_DIAS,
+            $this->opcionesOpenssl($extensiones),
+            random_int(1, PHP_INT_MAX),
+        );
+        if ($x509 === false) {
+            throw new RuntimeException('No se pudo firmar el certificado.');
+        }
+
+        if (!openssl_x509_export($x509, $pem)) {
+            throw new RuntimeException('No se pudo exportar el certificado.');
+        }
+
+        return $pem;
+    }
 
     /**
      * Crea el certificado X.509 de esta entidad y lo guarda en memoria.
@@ -270,34 +357,14 @@ abstract class FirmaElectronica
      */
     protected function emitirCertificado(string $extensiones, ?FirmaElectronica $emisor = null): string
     {
-        $llaveTitular = $this->cargarLlavePrivada();
-        $llaveEmisor = $emisor === null ? $llaveTitular : $emisor->cargarLlavePrivada();
-        $certificadoEmisor = $emisor?->getCertificado();
-
-        if ($emisor !== null && $certificadoEmisor === null) {
+        if ($emisor !== null && $emisor->getCertificado() === null) {
             throw new InvalidArgumentException('El emisor no tiene certificado.');
         }
 
-        $csr = openssl_csr_new($this->nombreDistinguido(), $llaveTitular, $this->opcionesOpenssl());
-        if ($csr === false) {
-            throw new RuntimeException('No se pudo crear la solicitud de certificado.');
-        }
+        $csr = $this->crearCsr();
 
-        $x509 = openssl_csr_sign(
-            $csr,
-            $certificadoEmisor,
-            $llaveEmisor,
-            self::VIGENCIA_DIAS,
-            $this->opcionesOpenssl($extensiones),
-            random_int(1, PHP_INT_MAX),
-        );
-        if ($x509 === false) {
-            throw new RuntimeException('No se pudo firmar el certificado.');
-        }
-
-        if (!openssl_x509_export($x509, $pem)) {
-            throw new RuntimeException('No se pudo exportar el certificado.');
-        }
+        $firmante = $emisor ?? $this;
+        $pem = $firmante->firmarCsr($csr, $extensiones);
 
         $this->setCertificado($pem);
 

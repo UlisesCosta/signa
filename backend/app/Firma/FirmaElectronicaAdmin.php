@@ -22,4 +22,18 @@ class FirmaElectronicaAdmin extends FirmaElectronica
     {
         return $this->emitirCertificado(self::EXTENSIONES_CA);
     }
+
+    /**
+     * Firma el CSR de un usuario y devuelve su certificado en PEM.
+     *
+     * Usa la llave privada y el certificado cargados en esta instancia (el admin
+     * es el emisor). La llave privada se descarta después por quien llama (T3.8).
+     *
+     * @throws LogicException   Si no hay llave privada cargada.
+     * @throws RuntimeException Si OpenSSL falla al firmar.
+     */
+    public function firmarCsrUsuario(string $csrPem): string
+    {
+        return $this->firmarCsr($csrPem, self::EXTENSIONES_USUARIO);
+    }
 }

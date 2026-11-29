@@ -126,4 +126,31 @@ class AdminCertificadoEndpointTest extends TestCase
         $this->assertDatabaseCount('administrador', 0);
         $this->assertDatabaseCount('certificado', 0);
     }
+
+    public function test_nombre_de_mas_de_64_caracteres_returns_422_without_saving(): void
+    {
+        $response = $this->postJson('/api/admin/certificado', $this->datosAdmin(str_repeat('a', 65)));
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'VALIDACION')
+            ->assertJsonPath('mensaje', 'El nombre no puede tener más de 64 caracteres (límite del estándar de certificados).');
+        $this->assertDatabaseCount('administrador', 0);
+        $this->assertDatabaseCount('certificado', 0);
+    }
+
+    public function test_organizacion_de_mas_de_64_caracteres_returns_422_without_saving(): void
+    {
+        $datos = $this->datosAdmin();
+        $datos['organizacion'] = str_repeat('a', 65);
+
+        $response = $this->postJson('/api/admin/certificado', $datos);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'VALIDACION')
+            ->assertJsonPath('mensaje', 'La organización no puede tener más de 64 caracteres (límite del estándar de certificados).');
+        $this->assertDatabaseCount('administrador', 0);
+        $this->assertDatabaseCount('certificado', 0);
+    }
 }

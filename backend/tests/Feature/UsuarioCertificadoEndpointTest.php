@@ -9,6 +9,8 @@ use App\Repositories\SolicitudCertificadoRepository;
 use App\Repositories\UsuarioRepository;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\ParseoCertificados;
 use Tests\TestCase;
 
 /**
@@ -21,6 +23,7 @@ use Tests\TestCase;
 class UsuarioCertificadoEndpointTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use ParseoCertificados;
 
     private const URL_SOLICITUD = '/api/usuarios/certificado/solicitud';
 
@@ -38,7 +41,7 @@ class UsuarioCertificadoEndpointTest extends TestCase
         ];
     }
 
-    private function descargar(string $folio, array $datos): \Illuminate\Testing\TestResponse
+    private function descargar(string $folio, array $datos): TestResponse
     {
         return $this->getJson(self::URL_DESCARGA.'?'.http_build_query(['folio' => $folio] + $datos));
     }
@@ -131,7 +134,7 @@ class UsuarioCertificadoEndpointTest extends TestCase
         $this->assertDatabaseHas('solicitud_certificado', $datos);
 
         // El CSR lleva los datos del titular y la llave pública que se entregó.
-        $subject = openssl_csr_get_subject($solicitud->csr_pem);
+        $subject = $this->subjectDeCsr($solicitud->csr_pem);
         $this->assertSame($datos['nombre'], $subject['CN']);
         $this->assertSame($datos['organizacion'], $subject['OU']);
         $this->assertSame($datos['correo'], $subject['emailAddress']);
@@ -241,13 +244,12 @@ class UsuarioCertificadoEndpointTest extends TestCase
         $this->assertStringContainsString('no-store', $descarga->headers->get('Cache-Control'));
 
         $certificado = base64_decode($descarga->json('archivos.certificado'), true);
-        $info = openssl_x509_parse($certificado);
-        $this->assertIsArray($info);
+        $parse = $this->parsearCertificado($certificado);
 
         // Firmado por el admin, a nombre del usuario, y corresponde a la llave que se le entregó.
         $this->assertSame(1, openssl_x509_verify($certificado, $admin['certificado']));
-        $this->assertSame($datos['nombre'], ((object) $info['subject'])->CN);
-        $this->assertStringContainsString('CA:FALSE', $info['extensions']['basicConstraints']);
+        $this->assertSame($datos['nombre'], $parse['subject']['CN']);
+        $this->assertStringContainsString('CA:FALSE', $parse['info']['extensions']['basicConstraints']);
         $this->assertTrue(openssl_x509_check_private_key($certificado, openssl_pkey_get_private($llaveUsuario)));
 
         // El folio ya no sirve (T7.8), ni siquiera con los datos correctos.

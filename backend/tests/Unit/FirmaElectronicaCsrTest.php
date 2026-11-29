@@ -8,10 +8,12 @@ use LogicException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Support\CertificadosDePrueba;
+use Tests\Support\ParseoCertificados;
 
 class FirmaElectronicaCsrTest extends TestCase
 {
     use CertificadosDePrueba;
+    use ParseoCertificados;
 
     private const DATOS = '{"puesto":"Desarrollador backend"}';
 
@@ -31,8 +33,7 @@ class FirmaElectronicaCsrTest extends TestCase
         $this->assertStringContainsString('CERTIFICATE REQUEST', $csr);
         $this->assertStringNotContainsString('PRIVATE', $csr);
 
-        $subject = openssl_csr_get_subject($csr);
-        $this->assertIsArray($subject);
+        $subject = $this->subjectDeCsr($csr);
         $this->assertSame('MX', $subject['C']);
         $this->assertSame('Chiapas', $subject['ST']);
         $this->assertSame('Tuxtla Gutiérrez', $subject['L']);
@@ -67,12 +68,14 @@ class FirmaElectronicaCsrTest extends TestCase
 
         $this->assertSame(1, openssl_x509_verify($certificado, $admin->getCertificado()));
 
-        $info = openssl_x509_parse($certificado);
-        $this->assertIsArray($info);
-        $this->assertSame('Ana Torres', $info['subject']['CN']);
-        $this->assertSame('Recursos Humanos', $info['subject']['OU']);
-        $this->assertSame('ana@tuxtla.tecnm.mx', $info['subject']['emailAddress']);
-        $this->assertSame('María Gómez', $info['issuer']['CN']);
+        $parse = $this->parsearCertificado($certificado);
+        $subject = $parse['subject'];
+        $info = $parse['info'];
+
+        $this->assertSame('Ana Torres', $subject['CN']);
+        $this->assertSame('Recursos Humanos', $subject['OU']);
+        $this->assertSame('ana@tuxtla.tecnm.mx', $subject['emailAddress']);
+        $this->assertSame('María Gómez', $parse['issuer']['CN']);
         $this->assertStringContainsString('CA:FALSE', $info['extensions']['basicConstraints']);
         $this->assertStringContainsString('sha512', strtolower($info['signatureTypeSN']));
 

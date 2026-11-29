@@ -7,25 +7,27 @@ use App\Firma\FirmaElectronicaUser;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\CertificadosDePrueba;
+use Tests\Support\ParseoCertificados;
 
 class FirmaElectronicaUserTest extends TestCase
 {
     use CertificadosDePrueba;
+    use ParseoCertificados;
 
     public function test_el_certificado_del_usuario_lo_firma_el_admin(): void
     {
         $admin = $this->crearAdmin();
         $usuario = $this->crearUsuario($admin);
 
-        $infoAdmin = openssl_x509_parse($admin->getCertificado());
-        $infoUsuario = openssl_x509_parse($usuario->getCertificado());
+        $parseAdmin = $this->parsearCertificado($admin->getCertificado());
+        $parseUsuario = $this->parsearCertificado($usuario->getCertificado());
+        $subjectUsuario = $parseUsuario['subject'];
+        $infoUsuario = $parseUsuario['info'];
 
-        $this->assertIsArray($infoAdmin);
-        $this->assertIsArray($infoUsuario);
-        $this->assertSame($infoAdmin['subject'], $infoUsuario['issuer']);
-        $this->assertSame('Juan Pérez', $infoUsuario['subject']['CN']);
-        $this->assertSame('Ing. Industrial', $infoUsuario['subject']['OU']);
-        $this->assertSame('juan@tuxtla.tecnm.mx', $infoUsuario['subject']['emailAddress']);
+        $this->assertSame($parseAdmin['subject'], $parseUsuario['issuer']);
+        $this->assertSame('Juan Pérez', $subjectUsuario['CN']);
+        $this->assertSame('Ing. Industrial', $subjectUsuario['OU']);
+        $this->assertSame('juan@tuxtla.tecnm.mx', $subjectUsuario['emailAddress']);
         $this->assertStringContainsString('CA:FALSE', $infoUsuario['extensions']['basicConstraints']);
 
         $dias = ($infoUsuario['validTo_time_t'] - $infoUsuario['validFrom_time_t']) / 86400;

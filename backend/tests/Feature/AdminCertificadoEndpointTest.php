@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Administrador;
 use App\Models\Certificado;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Tests\Support\ParseoCertificados;
 use Tests\TestCase;
 
 class AdminCertificadoEndpointTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use ParseoCertificados;
 
     /**
      * @return array{nombre: string, organizacion: string, correo: string}
@@ -73,11 +75,11 @@ class AdminCertificadoEndpointTest extends TestCase
         $this->assertStringContainsString('PUBLIC KEY', $publica);
         $this->assertSame(1, openssl_x509_verify($certificado, $certificado));
 
-        $info = openssl_x509_parse($certificado);
-        $this->assertIsArray($info);
-        $this->assertSame($info['subject'], $info['issuer']);
-        $this->assertSame($datos['nombre'], $info['subject']['CN']);
-        $this->assertStringContainsString('CA:TRUE', $info['extensions']['basicConstraints']);
+        $parse = $this->parsearCertificado($certificado);
+
+        $this->assertSame($parse['subject'], $parse['issuer']);
+        $this->assertSame($datos['nombre'], $parse['subject']['CN']);
+        $this->assertStringContainsString('CA:TRUE', $parse['info']['extensions']['basicConstraints']);
 
         $this->assertDatabaseCount('administrador', 1);
         $this->assertDatabaseCount('certificado', 1);

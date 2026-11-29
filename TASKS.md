@@ -124,7 +124,7 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 > folio (+ nombre/correo como verificación extra). La firma la hace el admin por
 > separado (sección 3), cargando su llave privada temporalmente (nunca se almacena).
 
-- [ ] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + la llave privada del usuario para descarga (se descarta del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio)
+- [ ] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + las **dos llaves** del usuario (privada y pública) para descarga (se descartan del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio)
 - [ ] **T2.2** `GET /api/usuarios/certificado/descargar`: recibir folio + nombre/correo, validar que coincidan, devolver el certificado firmado si ya está listo (error claro si sigue pendiente) y **caducar el folio** tras la descarga (no se puede volver a descargar con el mismo folio) · `BLOQUEADA` · Depende de: T2.1 y T3.8 (**Ulises**: firma)
 - [ ] **T2.3** Probar el flujo completo: solicitar → folio → firmar (admin) → descargar → folio caducado · `BLOQUEADA` · Depende de: T2.1, T2.2 y T3.8
 
@@ -168,7 +168,7 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 > folio + nombre/correo.
 
 - [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12 · Reutiliza: el formulario y la validación de esta tarea se usan tal cual en T5.2.2
-- [x] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar la llave privada del usuario · `LIBRE` · Depende de: T0.11 y T0.12 · Verificado con mocks
+- [x] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12 · Verificado con mocks
 - [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario)
 - [ ] **T5.2.4** Integrar con la API real · `BLOQUEADA` · Depende de: T2.1 y T2.2 (**Adrik**) · Nota: mientras tanto se trabaja con mocks
 

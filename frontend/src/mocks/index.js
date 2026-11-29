@@ -61,15 +61,36 @@ export const apiMock = {
     })
   },
 
-  async generarCertificadoUsuario(datos) {
+  async solicitarCertificado(datos) {
     return simularLatencia({
       ok: true,
-      archivos: {
-        llave_privada: 'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t',
-        llave_publica: 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0=',
-        certificado: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t',
-      },
-      mensaje: 'Certificado de usuario generado (mock).',
+      folio: `SIG-2026-${String(1000 + Math.floor(Math.random() * 9000))}`,
+      llave_privada: 'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t',
+      mensaje: 'Solicitud registrada. Guarda tu folio y descarga tu llave privada.',
+    })
+  },
+
+  async descargarCertificado({ folio }) {
+    if (folio.startsWith('PENDIENTE')) {
+      return simularLatencia({
+        ok: false,
+        codigo: 'CERTIFICADO_PENDIENTE',
+        mensaje: 'Tu certificado aún está pendiente de firma por el administrador.',
+      })
+    }
+
+    if (folio.startsWith('USADO')) {
+      return simularLatencia({
+        ok: false,
+        codigo: 'FOLIO_CADUCADO',
+        mensaje: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
+      })
+    }
+
+    return simularLatencia({
+      ok: true,
+      certificado: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t',
+      mensaje: 'Certificado firmado por el administrador.',
     })
   },
 

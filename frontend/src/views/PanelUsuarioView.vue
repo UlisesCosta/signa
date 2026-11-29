@@ -2,7 +2,8 @@
   <section class="view">
     <h1>Certificado de usuario</h1>
     <p class="texto-suave">
-      Genera tu par de llaves y tu certificado firmado por el administrador.
+      Solicita tu certificado: recibes un folio y descargas tu llave privada. Con ese
+      folio descargas después el certificado firmado por el administrador.
     </p>
 
     <BannerLlaveEfimera />
@@ -71,15 +72,29 @@
         type="submit"
         :disabled="!esValido"
         :cargando="cargando"
-        texto="Generar certificado"
+        texto="Solicitar certificado"
       />
     </form>
 
+    <section v-if="folio" class="folio">
+      <h2 class="bloque-titulo">Tu folio</h2>
+      <p class="texto-suave">
+        Guárdalo: lo necesitas para descargar el certificado firmado.
+      </p>
+      <div class="folio-linea">
+        <code class="folio-codigo">{{ folio }}</code>
+        <BaseButton variante="secundario" texto="Copiar folio" @click="copiarFolio" />
+      </div>
+      <p class="texto-suave">
+        Tu llave privada se descargó automáticamente y solo se muestra una vez.
+      </p>
+    </section>
+
     <ModalAdvertencia
       :abierto="modalAbierto"
-      titulo="¿Regenerar tu certificado?"
-      mensaje="Si generas un nuevo certificado, las firmas hechas con el par de llaves anterior dejarán de verificarse. Esta acción no se puede deshacer."
-      texto-confirmar="Sí, generar"
+      titulo="¿Enviar tu solicitud?"
+      mensaje="Se generará tu folio y se descargará tu llave privada. La llave solo se muestra una vez, así que guárdala antes de continuar."
+      texto-confirmar="Sí, solicitar"
       texto-cancelar="Cancelar"
       @confirmar="confirmarGeneracion"
       @cancelar="modalAbierto = false"
@@ -91,7 +106,7 @@
 import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
-import { descargarTresArchivos } from '@/utils/descargas'
+import { descargarBase64 } from '@/utils/descargas'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -121,12 +136,17 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
 
 const cargando = ref(false)
 const modalAbierto = ref(false)
+const folio = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
 const MENSAJES = {
   SIN_CERT_ADMIN:
     'El administrador aún no ha generado su certificado. Pídele que lo cree antes de emitir el tuyo.',
   VALIDACION: 'Revisa los datos del formulario y vuelve a intentar.',
+  CERTIFICADO_PENDIENTE:
+    'Tu certificado sigue pendiente de firma. Vuelve más tarde con el mismo folio.',
+  FOLIO_INVALIDO: 'El folio no es válido. Revisa el folio y los datos del titular.',
+  FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
 }
 
 function traducirError(error) {
@@ -144,14 +164,17 @@ async function confirmarGeneracion() {
   modalAbierto.value = false
   cargando.value = true
   try {
-    const respuesta = await api.generarCertificadoUsuario({
+    const respuesta = await api.solicitarCertificado({
       nombre: datos.nombre,
       organizacion: datos.organizacion,
       correo: datos.correo,
     })
+    folio.value = respuesta?.folio || ''
     alerta.tipo = 'exito'
-    alerta.mensaje = respuesta?.mensaje || 'Certificado generado.'
-    descargarTresArchivos(respuesta?.archivos, 'usuario')
+    alerta.mensaje = respuesta?.mensaje || 'Solicitud registrada.'
+    if (respuesta?.llave_privada) {
+      descargarBase64(respuesta.llave_privada, 'usuario_llave_privada.pem', 'application/x-pem-file')
+    }
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = traducirError(error)
@@ -159,4 +182,56 @@ async function confirmarGeneracion() {
     cargando.value = false
   }
 }
+
+async function copiarFolio() {
+  try {
+    await navigator.clipboard.writeText(folio.value)
+    alerta.tipo = 'exito'
+    alerta.mensaje = 'Folio copiado al portapapeles.'
+  } catch {
+    alerta.tipo = 'error'
+    alerta.mensaje = 'No se pudo copiar el folio. Selecciónalo y cópialo a mano.'
+  }
+}
 </script>
+
+<style scoped>
+.form-certificado {
+  display: grid;
+  gap: var(--esp-4);
+  max-width: 720px;
+}
+
+.folio {
+  max-width: 720px;
+  margin-top: var(--esp-6);
+  padding: var(--esp-4);
+  background: var(--color-papel);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.bloque-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-tinta-suave);
+  margin: 0 0 var(--esp-2);
+}
+
+.folio-linea {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin: var(--esp-3) 0;
+}
+
+.folio-codigo {
+  font-family: var(--fuente-datos);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-tinta);
+}
+</style>

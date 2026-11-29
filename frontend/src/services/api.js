@@ -59,13 +59,25 @@ const apiReal = {
     })
   },
 
-  /** POST /api/usuarios/certificado */
-  generarCertificadoUsuario(datos) {
-    return request('/usuarios/certificado', {
+  /**
+   * POST /api/usuarios/certificado/solicitud
+   * Devuelve el folio y la llave privada del usuario (se descarta del servidor).
+   */
+  solicitarCertificado(datos) {
+    return request('/usuarios/certificado/solicitud', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(datos),
     })
+  },
+
+  /**
+   * GET /api/usuarios/certificado/descargar
+   * Recibe folio + nombre/correo y devuelve el certificado firmado.
+   */
+  descargarCertificado({ folio, nombre, correo }) {
+    const parametros = new URLSearchParams({ folio, nombre, correo })
+    return request(`/usuarios/certificado/descargar?${parametros.toString()}`)
   },
 
   /**

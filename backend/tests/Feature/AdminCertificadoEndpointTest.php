@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Administrador;
 use App\Models\Certificado;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Tests\Support\ParseoCertificados;
 use Tests\TestCase;
 
 class AdminCertificadoEndpointTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use ParseoCertificados;
 
     /**
      * @return array{nombre: string, organizacion: string, correo: string}
@@ -73,11 +75,11 @@ class AdminCertificadoEndpointTest extends TestCase
         $this->assertStringContainsString('PUBLIC KEY', $publica);
         $this->assertSame(1, openssl_x509_verify($certificado, $certificado));
 
-        $info = openssl_x509_parse($certificado);
-        $this->assertIsArray($info);
-        $this->assertSame($info['subject'], $info['issuer']);
-        $this->assertSame($datos['nombre'], $info['subject']['CN']);
-        $this->assertStringContainsString('CA:TRUE', $info['extensions']['basicConstraints']);
+        $parse = $this->parsearCertificado($certificado);
+
+        $this->assertSame($parse['subject'], $parse['issuer']);
+        $this->assertSame($datos['nombre'], $parse['subject']['CN']);
+        $this->assertStringContainsString('CA:TRUE', $parse['info']['extensions']['basicConstraints']);
 
         $this->assertDatabaseCount('administrador', 1);
         $this->assertDatabaseCount('certificado', 1);
@@ -123,6 +125,33 @@ class AdminCertificadoEndpointTest extends TestCase
             ->assertJsonPath('ok', false)
             ->assertJsonPath('codigo', 'VALIDACION')
             ->assertJsonPath('mensaje', 'Escribe el nombre del administrador.');
+        $this->assertDatabaseCount('administrador', 0);
+        $this->assertDatabaseCount('certificado', 0);
+    }
+
+    public function test_nombre_de_mas_de_64_caracteres_returns_422_without_saving(): void
+    {
+        $response = $this->postJson('/api/admin/certificado', $this->datosAdmin(str_repeat('a', 65)));
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'VALIDACION')
+            ->assertJsonPath('mensaje', 'El nombre no puede tener más de 64 caracteres (límite del estándar de certificados).');
+        $this->assertDatabaseCount('administrador', 0);
+        $this->assertDatabaseCount('certificado', 0);
+    }
+
+    public function test_organizacion_de_mas_de_64_caracteres_returns_422_without_saving(): void
+    {
+        $datos = $this->datosAdmin();
+        $datos['organizacion'] = str_repeat('a', 65);
+
+        $response = $this->postJson('/api/admin/certificado', $datos);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'VALIDACION')
+            ->assertJsonPath('mensaje', 'La organización no puede tener más de 64 caracteres (límite del estándar de certificados).');
         $this->assertDatabaseCount('administrador', 0);
         $this->assertDatabaseCount('certificado', 0);
     }

@@ -204,19 +204,18 @@ th {
   min-width: 170px;
   padding: var(--esp-2) var(--esp-3);
   border: 1px solid var(--color-borde);
-  border-left-width: 3px;
   border-radius: var(--radio-sm);
   background: var(--color-carta);
 }
 
 .estado-valido {
-  border-left-color: var(--color-exito);
-  background: var(--color-exito-tinte);
+  border-color: #b7cbbd;
+  background: #edf6ef;
 }
 
 .estado-invalido {
-  border-left-color: var(--color-error);
-  background: var(--color-error-tinte);
+  border-color: #d7b7b1;
+  background: #f9eeec;
 }
 
 .revision-estado-titulo {
@@ -228,11 +227,11 @@ th {
 }
 
 .estado-valido .revision-estado-titulo {
-  color: var(--color-exito);
+  color: #34734a;
 }
 
 .estado-invalido .revision-estado-titulo {
-  color: var(--color-error);
+  color: #a13d31;
 }
 
 @media (max-width: 700px) {

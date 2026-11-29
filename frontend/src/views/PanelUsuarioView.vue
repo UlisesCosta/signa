@@ -123,9 +123,11 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
         validar: (v) => /^[A-Za-zÁÉÍÓÚÑáéíóúñ .'-]+$/.test(v),
         mensaje: 'El nombre solo puede contener letras y espacios',
       },
+      { validar: (v) => v.length <= 64, mensaje: 'El nombre no puede tener más de 64 caracteres' },
     ],
     organizacion: [
       { validar: (v) => v.trim().length > 0, mensaje: 'La organización es obligatoria' },
+      { validar: (v) => v.length <= 64, mensaje: 'La organización no puede tener más de 64 caracteres' },
     ],
     correo: [
       { validar: (v) => v.length > 0, mensaje: 'El correo es obligatorio' },

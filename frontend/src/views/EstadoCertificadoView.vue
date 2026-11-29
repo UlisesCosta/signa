@@ -17,7 +17,7 @@
             :id="id"
             name="folio"
             type="text"
-            placeholder="SIG-2026-1234"
+            placeholder="9f2c0a7e51b34d8c8a1e6f0b7d3c2a44"
             :invalido="invalido"
             :aria-describedby="errorVisible.folio ? errorId : helpId"
             @blur="marcarTocado('folio')"
@@ -105,12 +105,12 @@ const certificado = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
 const MENSAJES = {
-  CERTIFICADO_PENDIENTE:
+  SOLICITUD_PENDIENTE:
     'Tu certificado sigue pendiente de firma. Vuelve más tarde con el mismo folio.',
   FOLIO_INVALIDO: 'El folio no es válido. Revisa el folio y los datos del titular.',
   FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
-  SIN_CERT_ADMIN:
-    'El administrador aún no ha generado su certificado. Pídele que lo cree antes de emitir el tuyo.',
+  CERTIFICADO_NO_DISPONIBLE:
+    'Tu solicitud está firmada, pero no se encontró el certificado. Avisa al administrador.',
 }
 
 function traducirError(error) {
@@ -129,7 +129,7 @@ async function consultar() {
       nombre: datos.nombre,
       correo: datos.correo,
     })
-    certificado.value = respuesta?.certificado || ''
+    certificado.value = respuesta?.archivos?.certificado || ''
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Certificado listo para descargar.'
   } catch (error) {

@@ -185,10 +185,10 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 - [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.2 y T4.3 (suyas); T4.1 ya está
 
 ### 5.4 Revisión de solicitudes · Rafa
-- [ ] **T5.4.1** Tabla con el listado de solicitudes · `LIBRE` (con mocks) · Depende de: T0.12
-- [ ] **T5.4.2** Dos indicadores independientes por solicitud: firma válida y certificado emitido por el administrador · `LIBRE` · Depende de: T0.11
-- [ ] **T5.4.3** Textos claros para cada resultado (válido, inválido, certificado no emitido por el admin) · `LIBRE` · Depende de: T5.4.2
-- [ ] **T5.4.4** Integrar con la API real · `LIBRE` · Depende de: T3.5 (**Ulises**)
+- [x] **T5.4.1** Tabla con el listado de solicitudes · `LIBRE` (con mocks) · Depende de: T0.12
+- [x] **T5.4.2** Dos indicadores independientes por solicitud: firma válida y certificado emitido por el administrador · `LIBRE` · Depende de: T0.11
+- [x] **T5.4.3** Textos claros para cada resultado (válido, inválido, certificado no emitido por el admin) · `LIBRE` · Depende de: T5.4.2
+- [x] **T5.4.4** Integrar con la API real · `LIBRE` · Depende de: T3.5 (**Ulises**)
 
 ## 6. Docker · Adrik + Ulises
 

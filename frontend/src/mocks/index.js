@@ -62,11 +62,17 @@ export const apiMock = {
   },
 
   async solicitarCertificado(datos) {
+    // El backend genera 16 bytes aleatorios (32 hex); el mock imita ese formato.
+    const folio = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
     return simularLatencia({
       ok: true,
-      folio: `SIG-2026-${String(1000 + Math.floor(Math.random() * 9000))}`,
-      llave_privada: 'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t',
-      llave_publica: 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0=',
+      folio,
+      archivos: {
+        llave_privada: 'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t',
+        llave_publica: 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0=',
+      },
       mensaje: 'Solicitud registrada. Guarda tu folio y descarga tus llaves.',
     })
   },
@@ -75,7 +81,7 @@ export const apiMock = {
     if (folio.startsWith('PENDIENTE')) {
       return simularLatencia({
         ok: false,
-        codigo: 'CERTIFICADO_PENDIENTE',
+        codigo: 'SOLICITUD_PENDIENTE',
         mensaje: 'Tu certificado aún está pendiente de firma por el administrador.',
       })
     }
@@ -90,7 +96,9 @@ export const apiMock = {
 
     return simularLatencia({
       ok: true,
-      certificado: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t',
+      archivos: {
+        certificado: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t',
+      },
       mensaje: 'Certificado firmado por el administrador.',
     })
   },

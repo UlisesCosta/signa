@@ -140,13 +140,9 @@ const folio = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
 const MENSAJES = {
-  SIN_CERT_ADMIN:
-    'El administrador aún no ha generado su certificado. Pídele que lo cree antes de emitir el tuyo.',
+  ERROR_CRIPTO:
+    'No se pudieron generar tus llaves. Intenta de nuevo; si el problema continúa, avisa al equipo.',
   VALIDACION: 'Revisa los datos del formulario y vuelve a intentar.',
-  CERTIFICADO_PENDIENTE:
-    'Tu certificado sigue pendiente de firma. Vuelve más tarde con el mismo folio.',
-  FOLIO_INVALIDO: 'El folio no es válido. Revisa el folio y los datos del titular.',
-  FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
 }
 
 function traducirError(error) {
@@ -172,11 +168,11 @@ async function confirmarGeneracion() {
     folio.value = respuesta?.folio || ''
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Solicitud registrada.'
-    if (respuesta?.llave_privada) {
-      descargarBase64(respuesta.llave_privada, 'usuario_llave_privada.pem', 'application/x-pem-file')
+    if (respuesta?.archivos?.llave_privada) {
+      descargarBase64(respuesta.archivos.llave_privada, 'usuario_llave_privada.pem', 'application/x-pem-file')
     }
-    if (respuesta?.llave_publica) {
-      descargarBase64(respuesta.llave_publica, 'usuario_llave_publica.pem', 'application/x-pem-file')
+    if (respuesta?.archivos?.llave_publica) {
+      descargarBase64(respuesta.archivos.llave_publica, 'usuario_llave_publica.pem', 'application/x-pem-file')
     }
   } catch (error) {
     alerta.tipo = 'error'

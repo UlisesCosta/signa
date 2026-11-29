@@ -9,21 +9,25 @@
         <div class="hub-tarjetas">
           <router-link class="zona zona-admin" to="/admin">
             <div class="zona-cabecera">
-              <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M12 2l7 3v6c0 4.4-3 8.3-7 9.9C8 19.3 5 15.4 5 11V5l7-3z"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linejoin="round"
-                />
-                <path d="M9.5 12l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8" />
-              </svg>
-              <div>
+              <span class="zona-icono-marco" aria-hidden="true">
+                <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 2l7 3v6c0 4.4-3 8.3-7 9.9C8 19.3 5 15.4 5 11V5l7-3z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                  <path d="M9.5 12l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8" />
+                </svg>
+              </span>
+              <div class="zona-textos">
                 <h1>Administrador</h1>
                 <p>Emite certificados y revisa solicitudes firmadas.</p>
               </div>
-              <span v-if="estadoAdmin" class="microbadge">{{ estadoAdmin }}</span>
+              <span v-if="estadoAdmin" class="zona-estado" :data-estado="estadoAdminTipo">
+                <span class="sr-only">Estado: </span>{{ estadoAdmin }}
+              </span>
             </div>
 
             <ul class="zona-tareas">
@@ -31,21 +35,31 @@
               <li>Certificados por firmar</li>
               <li>Solicitudes de empleo</li>
             </ul>
+
+            <span class="zona-cta">
+              Entrar
+              <svg class="zona-cta-flecha" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor"
+                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
           </router-link>
 
           <router-link class="zona zona-usuario" to="/usuario">
             <div class="zona-cabecera">
-              <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8" />
-                <path
-                  d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                />
-              </svg>
-              <div>
+              <span class="zona-icono-marco" aria-hidden="true">
+                <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8" />
+                  <path
+                    d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <div class="zona-textos">
                 <h1>Usuario</h1>
                 <p>Obtén tu certificado y firma tu solicitud de empleo.</p>
               </div>
@@ -56,6 +70,14 @@
               <li>Solicitud de empleo</li>
               <li>Estado del certificado</li>
             </ul>
+
+            <span class="zona-cta">
+              Entrar
+              <svg class="zona-cta-flecha" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor"
+                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
           </router-link>
         </div>
 
@@ -70,11 +92,18 @@ import { onMounted, ref } from 'vue'
 import { api } from '@/services/api'
 
 const estadoAdmin = ref('')
+const estadoAdminTipo = ref('vacio')
 
 onMounted(async () => {
   try {
     const respuesta = await api.adminEstado()
-    estadoAdmin.value = respuesta?.existe ? 'Certificado activo ✓' : 'Sin certificado'
+    if (respuesta?.existe) {
+      estadoAdmin.value = 'Certificado activo'
+      estadoAdminTipo.value = 'ok'
+    } else {
+      estadoAdmin.value = 'Sin certificado'
+      estadoAdminTipo.value = 'vacio'
+    }
   } catch {
     estadoAdmin.value = ''
   }
@@ -111,7 +140,8 @@ onMounted(async () => {
 }
 
 .zona {
-  display: block;
+  display: flex;
+  flex-direction: column;
   background: var(--color-carta);
   border: 1px solid var(--color-borde);
   border-top: 3px solid var(--color-sello);
@@ -120,14 +150,31 @@ onMounted(async () => {
   padding: var(--esp-5);
   color: var(--color-tinta);
   text-decoration: none;
+  transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
 }
 
 .zona:hover {
+  transform: translateY(-2px);
   box-shadow: var(--sombra-2);
+  border-color: var(--color-sello);
+}
+
+.zona:active {
+  transform: translateY(0);
+  box-shadow: var(--sombra-1);
+}
+
+.zona:focus-visible {
+  outline: 2px solid var(--color-sello);
+  outline-offset: 2px;
 }
 
 .zona-usuario {
   border-top-color: var(--color-laton);
+}
+
+.zona-usuario:hover {
+  border-color: var(--color-laton);
 }
 
 .zona-cabecera {
@@ -136,15 +183,29 @@ onMounted(async () => {
   gap: var(--esp-3);
 }
 
-.zona-icono {
-  width: 28px;
-  height: 28px;
+.zona-icono-marco {
+  width: 48px;
+  height: 48px;
   flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio);
+  background: var(--color-sello-tinte);
   color: var(--color-sello);
 }
 
-.zona-usuario .zona-icono {
+.zona-usuario .zona-icono-marco {
+  background: var(--color-laton-tinte);
   color: var(--color-laton);
+}
+
+.zona-icono {
+  width: 26px;
+  height: 26px;
+}
+
+.zona-textos {
+  flex: 1;
 }
 
 .zona h1 {
@@ -160,15 +221,69 @@ onMounted(async () => {
   font-size: 14px;
 }
 
-.microbadge {
+.zona-estado {
   margin-left: auto;
-  padding: var(--esp-1) var(--esp-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: 2px var(--esp-2);
   border-radius: 999px;
-  background: var(--color-sello-tinte);
-  color: var(--color-sello);
+  background: var(--color-papel);
+  color: var(--color-tinta-suave);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.zona-estado[data-estado="ok"] {
+  background: var(--color-exito-tinte);
+  color: var(--color-exito);
+}
+
+.zona-estado[data-estado="vacio"] {
+  background: var(--color-aviso-tinte);
+  color: var(--color-aviso);
+}
+
+.zona-cta {
+  margin-top: var(--esp-4);
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 999px;
+  background: var(--color-sello-tinte);
+  color: var(--color-sello);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .15s ease, gap .15s ease;
+}
+
+.zona-usuario .zona-cta {
+  background: var(--color-laton-tinte);
+  color: var(--color-laton);
+}
+
+.zona-cta-flecha {
+  width: 16px;
+  height: 16px;
+}
+
+.zona:hover .zona-cta {
+  gap: var(--esp-2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .zona-tareas {
@@ -192,6 +307,19 @@ onMounted(async () => {
 @media (max-width: 720px) {
   .hub-tarjetas {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zona,
+  .zona-cta {
+    transition: none;
+  }
+  .zona:hover {
+    transform: none;
+  }
+  .zona:hover .zona-cta {
+    gap: var(--esp-1);
   }
 }
 </style>

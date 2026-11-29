@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\SolicitudCertificadoController;
 use App\Http\Controllers\SolicitudController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->group(function () {
     Route::get('estado', [AdminController::class, 'estado']);
     Route::post('certificado', [AdminController::class, 'generarCertificado']);
+    Route::get('solicitudes-certificado', [SolicitudCertificadoController::class, 'index']);
+    Route::post('solicitudes-certificado/{id}/firmar', [SolicitudCertificadoController::class, 'firmar']);
 });
 
 Route::prefix('usuarios')->group(function () {

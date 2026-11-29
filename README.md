@@ -180,10 +180,11 @@ cp .env.example .env
 ```
 signa/
 ├── backend/                      Laravel
-│   ├── app/Firma/                FirmaElectronica, FirmaElectronicaAdmin, FirmaElectronicaUser, VerificadorCadena
-│   ├── app/Models/               Administrador, Usuario, Certificado, SolicitudEmpleo
-│   ├── app/Repositories/         AdminRepository, UsuarioRepository, SolicitudRepository
-│   ├── app/Http/Controllers/     AdminController, UsuarioController, SolicitudController
+│   ├── app/Firma/                FirmaElectronica, FirmaElectronicaAdmin, FirmaElectronicaUser, VerificadorCadena, TextoCanonico
+│   ├── app/Models/               Administrador, Usuario, Certificado, SolicitudEmpleo, SolicitudCertificado
+│   ├── app/Repositories/         AdminRepository, UsuarioRepository, SolicitudRepository, SolicitudCertificadoRepository
+│   ├── app/Services/             CertificadoAdminService, CertificadoUsuarioService, SolicitudService, SolicitudCertificadoService
+│   ├── app/Http/Controllers/     AdminController, UsuarioController, SolicitudController, SolicitudCertificadoController
 │   ├── app/Exceptions/           ApiException (formato unificado de errores)
 │   ├── database/migrations/      migraciones del esquema
 │   └── routes/api.php

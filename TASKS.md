@@ -138,10 +138,10 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.4** Regeneración: marcar el certificado anterior como no vigente · `LIBRE` · Depende de: T3.3 (suya)
 - [x] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `LIBRE` · Depende de: T3.1, T1.4 y T1.5 (**Adrik**)
 - [x] **T3.6** Tabla `solicitud_certificado` (migración) + modelo + `SolicitudCertificadoRepository` (folio, datos del usuario, CSR, estado `pendiente`/`firmado`, certificado_id) · `LIBRE` · Depende de: T3.1 (suya)
-- [ ] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
-- [ ] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `BLOQUEADA` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
+- [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
+- [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `BLOQUEADA` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 
-> Verificación: `php artisan test` → 45 tests, 207 assertions. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
+> Verificación: `php artisan test` → 49 tests, 239 assertions. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 

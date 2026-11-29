@@ -110,10 +110,11 @@ Bloquea a todo el equipo. Cada tarea depende solo de otras de esta misma secció
 - [x] **T1.5** `VerificadorCadena`: 3 chequeos — (1) la raíz es válida contra sí misma, (2) el certificado fue firmado por el admin (`openssl_x509_verify`), (3) está dentro de su periodo de vigencia · `LIBRE` · Depende de: T1.2, T1.3 y T1.4 (suyas)
 - [x] **T1.6** Probar el núcleo con un script, sin BD ni API · `LIBRE` · Depende de: T1.5
 
-> Para el flujo por folio (dos pasos), el núcleo debe exponer por separado:
-> (1) **crear CSR** (llaves + datos del titular) y (2) **firmar CSR** con la llave
-> privada del emisor. Ajustar `generarCertificado` para soportar ese desacople:
-> la creación se usa en T2.1 (usuario) y la firma en T3.8 (admin).
+> Para el flujo por folio (dos pasos), el núcleo **ya quedó desacoplado** (lo hizo
+> Ulises en T3.8, no hace falta rehacerlo): `crearCsr()` (llaves + datos del
+> titular) y `firmarCsr()` (firma con la llave privada del emisor), con
+> `emitirCertificado()` componiéndolos. La creación se usa en T2.1 (usuario) y la
+> firma en T3.8 (admin, vía `FirmaElectronicaAdmin::firmarCsrUsuario()`).
 
 Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises (T3.3, T3.5) y a Alexis (T4.2).
 
@@ -129,6 +130,11 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [ ] **T2.3** Probar el flujo completo: solicitar → folio → firmar (admin) → descargar → folio caducado · `BLOQUEADA` · Depende de: T2.1, T2.2 y T3.8
 
 > Reemplaza al T2.x anterior (firma en un solo paso); ese contrato queda obsoleto.
+>
+> **Para Adrik — ya está listo para usar:**
+> - **T2.1** (solicitud): genera con `FirmaElectronicaUser::generarLlaves()` + `crearCsr()`, y guarda con `SolicitudCertificadoRepository::crearSolicitud()` (genera el `folio`). Devuelve folio + llave privada (base64) y **descarta la llave del servidor**.
+> - **T2.2** (descarga): `SolicitudCertificadoRepository::buscarPorFolio($folio)` para validar (folio + nombre/correo) y devolver el certificado; **caducá el folio** tras la descarga.
+> - El endpoint viejo `POST /api/usuarios/certificado` (que pide `llave_admin`) y `CertificadoUsuarioService` quedaron **obsoletos**: reemplazalos por el flujo por folio, no dejes ambos conviviendo.
 
 ## 3. Endpoints de administrador y revisión · Ulises
 

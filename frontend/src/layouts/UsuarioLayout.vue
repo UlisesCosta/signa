@@ -31,11 +31,19 @@
   text-decoration: none;
 }
 
+.zona {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .salir {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
+  padding: 0;
+  border: 0;
   margin-left: var(--esp-2);
   border-radius: var(--radio-sm);
   background: var(--color-error-tinte);

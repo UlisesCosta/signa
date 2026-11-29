@@ -51,17 +51,17 @@ Sección 0 (Ulises): esqueleto ────────────────�
 Todo ──► T7 integración y pruebas ──► T8 reporte y entrega
 ```
 
-### Qué puede avanzar cada persona al terminar la sección 0
+### Estado de bloqueos por persona
 
 | Persona | Puede avanzar ya (sin esperar a nadie) | Se bloquea si falta |
 |---|---|---|
-| **Adrik** | T2.1 (solicitud por folio), T2.3 (prueba de flujo) y T6.1/T6.2 | T2.2 (descarga) espera la firma del admin (T3.8 de Ulises) |
-| **Ulises** | T3.6 (tabla `solicitud_certificado` + repositorio), T3.7 (listar pendientes), T6.1 y T6.2 | T3.8 (firmar) espera T1.2/T1.3 de Adrik |
+| **Adrik** | T2.1 (solicitud por folio), T2.3 (prueba de flujo) y T6.1/T6.2 | T2.2 ya tiene T3.8; falta implementar la descarga |
+| **Ulises** | T3.6, T3.7 y T3.8 (tabla, listar y firmar), T6.1 y T6.2 | T3 completo; T6.3 espera al resto |
 | **Alexis** | T4.1 (validaciones), T5.2.2 y T5.2.3 (folio y descarga) con mocks, T5.3 | T4.2/T4.3 ya tienen T1.4 y T3.1 disponibles; T5.2.4 espera T2.1/T2.2 |
-| **Kode** | Toda la UI de T5.1 con mocks | T5.1.6 (firmar solicitudes) espera T3.7/T3.8 |
+| **Kode** | Toda la UI de T5.1 con mocks | T5.1.5 y T5.1.6 ya pueden integrar con T3.2/T3.3/T3.7/T3.8 |
 | **Rafa** | Toda la UI de T5.4 con mocks | T5.4.4 ya puede integrar con T3.5 |
 
-Cuellos de botella: **Adrik** (T1.1, T1.2 y T1.4 ya están; ahora desbloquea T3.8 y T2.2) y **Ulises** (T3.6/T3.7/T3.8: la tabla de solicitudes y la firma son el cuello para el flujo por folio).
+Cuellos de botella: **Adrik** (T2.1/T2.2: solicitud y descarga por folio) y **Alexis** (T4.2/T4.3: firmar y guardar la solicitud de empleo). El bloque de Ulises (T3.6/T3.7/T3.8) ya está cerrado y probado.
 
 ---
 
@@ -139,14 +139,14 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.5** `GET /api/solicitudes` con las dos verificaciones por solicitud · `LIBRE` · Depende de: T3.1, T1.4 y T1.5 (**Adrik**)
 - [x] **T3.6** Tabla `solicitud_certificado` (migración) + modelo + `SolicitudCertificadoRepository` (folio, datos del usuario, CSR, estado `pendiente`/`firmado`, certificado_id) · `LIBRE` · Depende de: T3.1 (suya)
 - [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
-- [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `BLOQUEADA` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
+- [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `LIBRE` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 
 > Verificación: `php artisan test` → 70 tests, 369 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 
 - [x] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
-- [ ] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `BLOQUEADA` · Depende de: T1.4 (**Adrik**: `firmar()`)
+- [ ] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `LIBRE` · Depende de: T1.4 (**Adrik**: `firmar()`)
 - [ ] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya)
 
 ## 5. Frontend por secciones
@@ -158,8 +158,8 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 - [ ] **T5.1.2** Estado actual (si ya existe certificado) · `LIBRE` (con mocks) · Depende de: T0.12
 - [ ] **T5.1.3** Modal de advertencia al regenerar: invalida todos los certificados de usuario emitidos · `LIBRE` · Depende de: T0.11
 - [ ] **T5.1.4** Descarga automática de los 3 archivos y mensajes de error entendibles · `LIBRE` · Depende de: T0.11 y T0.12
-- [ ] **T5.1.5** Integrar con la API real · `BLOQUEADA` · Depende de: T3.2 y T3.3 (**Ulises**)
-- [ ] **T5.1.6** Sección "Firmar solicitudes de certificado": listar las pendientes y, por cada una, subir la llave privada del admin para firmar (la llave nunca se guarda) · `BLOQUEADA` · Depende de: T3.7 y T3.8 (**Ulises**)
+- [ ] **T5.1.5** Integrar con la API real · `LIBRE` · Depende de: T3.2 y T3.3 (**Ulises**)
+- [ ] **T5.1.6** Sección "Firmar solicitudes de certificado": listar las pendientes y, por cada una, subir la llave privada del admin para firmar (la llave nunca se guarda) · `LIBRE` · Depende de: T3.7 y T3.8 (**Ulises**)
 
 ### 5.2 Panel de usuario · Alexis
 
@@ -176,13 +176,13 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 - [x] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
 - [x] **T5.3.2** Carga de la llave privada y del certificado · `LIBRE` · Depende de: T0.12
 - [x] **T5.3.3** Indicador de progreso y confirmación de envío · `LIBRE` · Depende de: T0.11
-- [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.1 a T4.3 (suyas, que a su vez esperan a **Adrik** y **Ulises**)
+- [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.2 y T4.3 (suyas); T4.1 ya está
 
 ### 5.4 Revisión de solicitudes · Rafa
 - [ ] **T5.4.1** Tabla con el listado de solicitudes · `LIBRE` (con mocks) · Depende de: T0.12
 - [ ] **T5.4.2** Dos indicadores independientes por solicitud: firma válida y certificado emitido por el administrador · `LIBRE` · Depende de: T0.11
 - [ ] **T5.4.3** Textos claros para cada resultado (válido, inválido, certificado no emitido por el admin) · `LIBRE` · Depende de: T5.4.2
-- [ ] **T5.4.4** Integrar con la API real · `BLOQUEADA` · Depende de: T3.5 (**Ulises**, que a su vez espera a **Adrik**)
+- [ ] **T5.4.4** Integrar con la API real · `LIBRE` · Depende de: T3.5 (**Ulises**)
 
 ## 6. Docker · Adrik + Ulises
 

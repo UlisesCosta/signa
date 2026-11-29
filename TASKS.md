@@ -41,7 +41,7 @@ Sección 0 (Ulises): esqueleto ────────────────�
 │              ├──► T3.5 listado + verificación (necesita T1.4 y T1.5 de Adrik)
 │              └──► T3.6 solicitud_certificado ──► T3.7 listar ──► T3.8 firmar (necesita T1.2/T1.3)
 │
-├── Adrik   T2.x certificado de usuario por folio (necesita T3.6/T3.8 de Ulises + su propio T1.x)
+├── Adrik   T2.1–T2.3 certificado de usuario por folio (completado; usó T3.6/T3.8 + T1.x)
 ├── Alexis  T4.x solicitudes       (necesita T1.4 de Adrik + T3.1 de Ulises)
 │
 ├── Kode    T5.1 panel admin ─┐
@@ -55,13 +55,13 @@ Todo ──► T7 integración y pruebas ──► T8 reporte y entrega
 
 | Persona | Puede avanzar ya (sin esperar a nadie) | Se bloquea si falta |
 |---|---|---|
-| **Adrik** | T2.1 (solicitud por folio), T2.3 (prueba de flujo) y T6.1/T6.2 | T2.2 ya tiene T3.8; falta implementar la descarga |
+| **Adrik** | T2.1–T2.3 (flujo por folio), T6.1 y T6.2 | T2 completo; T5.2.4 ya puede integrar |
 | **Ulises** | T3.6, T3.7 y T3.8 (tabla, listar y firmar), T6.1 y T6.2 | T3 completo; T6.3 espera al resto |
-| **Alexis** | T4.1 (validaciones), T5.2.2 y T5.2.3 (folio y descarga) con mocks, T5.3 | T4.2/T4.3 ya tienen T1.4 y T3.1 disponibles; T5.2.4 espera T2.1/T2.2 |
+| **Alexis** | T4.1 (validaciones), T5.2.2 y T5.2.3 (folio y descarga) con mocks, T5.3 | T4.2/T4.3 ya tienen T1.4 y T3.1 disponibles; T5.2.4 ya puede integrar |
 | **Kode** | Toda la UI de T5.1 con mocks | T5.1.5 y T5.1.6 ya pueden integrar con T3.2/T3.3/T3.7/T3.8 |
 | **Rafa** | Toda la UI de T5.4 con mocks | T5.4.4 ya puede integrar con T3.5 |
 
-Cuellos de botella: **Adrik** (T2.1/T2.2: solicitud y descarga por folio) y **Alexis** (T4.2/T4.3: firmar y guardar la solicitud de empleo). El bloque de Ulises (T3.6/T3.7/T3.8) ya está cerrado y probado.
+Cuellos de botella: **Alexis** (T4.2/T4.3 y las integraciones T5.2.4/T5.3.4) y las integraciones de **Kode**/**Rafa**. El backend del flujo por folio (T2 + T3) ya está completo y probado.
 
 ---
 
@@ -125,16 +125,13 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 > folio (+ nombre/correo como verificación extra). La firma la hace el admin por
 > separado (sección 3), cargando su llave privada temporalmente (nunca se almacena).
 
-- [ ] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + la llave privada del usuario para descarga (se descarta del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio)
-- [ ] **T2.2** `GET /api/usuarios/certificado/descargar`: recibir folio + nombre/correo, validar que coincidan, devolver el certificado firmado si ya está listo (error claro si sigue pendiente) y **caducar el folio** tras la descarga (no se puede volver a descargar con el mismo folio) · `BLOQUEADA` · Depende de: T2.1 y T3.8 (**Ulises**: firma)
-- [ ] **T2.3** Probar el flujo completo: solicitar → folio → firmar (admin) → descargar → folio caducado · `BLOQUEADA` · Depende de: T2.1, T2.2 y T3.8
+- [x] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + las **dos llaves** del usuario (privada y pública) para descarga (se descartan del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio)
+- [x] **T2.2** `GET /api/usuarios/certificado/descargar`: recibir folio + nombre/correo, validar que coincidan, devolver el certificado firmado si ya está listo (error claro si sigue pendiente) y **caducar el folio** tras la descarga (no se puede volver a descargar con el mismo folio) · `LIBRE` · Depende de: T2.1 y T3.8 (**Ulises**: firma)
+- [x] **T2.3** Probar el flujo completo: solicitar → folio → firmar (admin) → descargar → folio caducado · `LIBRE` · Depende de: T2.1, T2.2 y T3.8
 
-> Reemplaza al T2.x anterior (firma en un solo paso); ese contrato queda obsoleto.
+> Implementado por Adrik en `7c4bf6b`. El contrato anterior de un solo paso (`POST /api/usuarios/certificado`) quedó obsoleto y su ruta fue eliminada.
 >
-> **Para Adrik — ya está listo para usar:**
-> - **T2.1** (solicitud): genera con `FirmaElectronicaUser::generarLlaves()` + `crearCsr()`, y guarda con `SolicitudCertificadoRepository::crearSolicitud()` (genera el `folio`). Devuelve folio + llave privada (base64) y **descarta la llave del servidor**.
-> - **T2.2** (descarga): `SolicitudCertificadoRepository::buscarPorFolio($folio)` para validar (folio + nombre/correo) y devolver el certificado; **caducá el folio** tras la descarga.
-> - El endpoint viejo `POST /api/usuarios/certificado` (que pide `llave_admin`) y `CertificadoUsuarioService` quedaron **obsoletos**: reemplazalos por el flujo por folio, no dejes ambos conviviendo.
+> Verificación: `php artisan test` → 75 tests, 408 assertions. `UsuarioCertificadoEndpointTest` (11 tests) cubre solicitud, validaciones, folio único, pendiente 409, folio inválido 404, flujo completo con firma y descarga, folio caducado 410 (T7.8), intento fallido que no quema el folio y comparación flexible.
 
 ## 3. Endpoints de administrador y revisión · Ulises
 
@@ -147,7 +144,7 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
 - [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `LIBRE` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 
-> Verificación: `php artisan test` → 70 tests, 369 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
+> Verificación: `php artisan test` → 75 tests, 408 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 
@@ -174,9 +171,9 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 > folio + nombre/correo.
 
 - [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
-- [ ] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar la llave privada del usuario · `LIBRE` · Depende de: T0.11 y T0.12
+- [ ] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12
 - [ ] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
-- [ ] **T5.2.4** Integrar con la API real · `BLOQUEADA` · Depende de: T2.1 y T2.2 (**Adrik**)
+- [ ] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**)
 
 ### 5.3 Solicitud de empleo · Alexis
 - [x] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
@@ -209,7 +206,7 @@ Depende de: secciones 1 a 6 terminadas.
 - [ ] **T7.5** Datos alterados o certificado distinto: firma inválida
 - [ ] **T7.6** Verificar que ninguna llave privada queda en BD, logs ni disco
 - [ ] **T7.7** `docker-compose up` desde cero
-- [ ] **T7.8** Folio caducado: no se puede volver a descargar el certificado con el mismo folio
+- [x] **T7.8** Folio caducado: no se puede volver a descargar el certificado con el mismo folio — cubierto por el flujo completo de T2.3 en `UsuarioCertificadoEndpointTest`
 
 ## 8. Reporte y entrega · 2–3 dic
 

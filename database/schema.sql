@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS solicitud_certificado (
     csr_pem TEXT NOT NULL,
     estado ENUM('pendiente', 'firmado') NOT NULL DEFAULT 'pendiente',
     certificado_id BIGINT UNSIGNED NULL,
+    descargado_en TIMESTAMP NULL DEFAULT NULL,
     fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY solicitud_certificado_folio_unique (folio),

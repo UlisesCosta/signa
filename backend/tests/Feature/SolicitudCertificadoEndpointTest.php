@@ -15,11 +15,13 @@ use App\Repositories\UsuarioRepository;
 use App\Services\CertificadoAdminService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Tests\Support\ParseoCertificados;
 use Tests\TestCase;
 
 class SolicitudCertificadoEndpointTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use ParseoCertificados;
 
     /**
      * @return array{archivos: array{llave_privada: string, llave_publica: string, certificado: string}, llave_privada: string, certificado: Certificado}
@@ -134,12 +136,12 @@ class SolicitudCertificadoEndpointTest extends TestCase
             openssl_x509_verify($certificado->certificado_pem, $admin['certificado']->certificado_pem),
         );
 
-        $info = openssl_x509_parse($certificado->certificado_pem);
-        $this->assertIsArray($info);
-        $this->assertSame('Ana Torres', $info['subject']['CN']);
-        $this->assertSame('Recursos Humanos', $info['subject']['OU']);
-        $this->assertSame('ana@tuxtla.tecnm.mx', $info['subject']['emailAddress']);
-        $this->assertStringContainsString('CA:FALSE', $info['extensions']['basicConstraints']);
+        $parse = $this->parsearCertificado($certificado->certificado_pem);
+
+        $this->assertSame('Ana Torres', $parse['subject']['CN']);
+        $this->assertSame('Recursos Humanos', $parse['subject']['OU']);
+        $this->assertSame('ana@tuxtla.tecnm.mx', $parse['subject']['emailAddress']);
+        $this->assertStringContainsString('CA:FALSE', $parse['info']['extensions']['basicConstraints']);
 
         $usuario = Usuario::query()->where('correo', 'ana@tuxtla.tecnm.mx')->sole();
         $this->assertSame('Ana Torres', $usuario->nombre);

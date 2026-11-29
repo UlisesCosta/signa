@@ -66,7 +66,8 @@ export const apiMock = {
       ok: true,
       folio: `SIG-2026-${String(1000 + Math.floor(Math.random() * 9000))}`,
       llave_privada: 'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t',
-      mensaje: 'Solicitud registrada. Guarda tu folio y descarga tu llave privada.',
+      llave_publica: 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0=',
+      mensaje: 'Solicitud registrada. Guarda tu folio y descarga tus llaves.',
     })
   },
 

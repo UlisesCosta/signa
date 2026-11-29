@@ -86,7 +86,7 @@
         <BaseButton variante="secundario" texto="Copiar folio" @click="copiarFolio" />
       </div>
       <p class="texto-suave">
-        Tu llave privada se descargó automáticamente y solo se muestra una vez.
+        Tus llaves privada y pública se descargaron automáticamente y solo se muestran una vez.
       </p>
     </section>
 
@@ -174,6 +174,9 @@ async function confirmarGeneracion() {
     alerta.mensaje = respuesta?.mensaje || 'Solicitud registrada.'
     if (respuesta?.llave_privada) {
       descargarBase64(respuesta.llave_privada, 'usuario_llave_privada.pem', 'application/x-pem-file')
+    }
+    if (respuesta?.llave_publica) {
+      descargarBase64(respuesta.llave_publica, 'usuario_llave_publica.pem', 'application/x-pem-file')
     }
   } catch (error) {
     alerta.tipo = 'error'

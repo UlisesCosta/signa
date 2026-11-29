@@ -6,7 +6,7 @@ use App\Exceptions\ApiException;
 use App\Firma\FirmaElectronicaUser;
 use App\Models\SolicitudCertificado;
 use App\Repositories\SolicitudCertificadoRepository;
-use RuntimeException;
+use Throwable;
 
 /**
  * Certificado de usuario por folio (T2.1 y T2.2).
@@ -25,8 +25,7 @@ class CertificadoUsuarioService
 {
     public function __construct(
         private readonly SolicitudCertificadoRepository $solicitudes,
-    ) {
-    }
+    ) {}
 
     /**
      * Genera llaves y CSR del usuario, guarda la solicitud pendiente y devuelve el folio.
@@ -48,7 +47,7 @@ class CertificadoUsuarioService
                 'llave_privada' => base64_encode($usuario->getLlavePrivada()),
                 'llave_publica' => base64_encode($usuario->getLlavePublica()),
             ];
-        } catch (RuntimeException) {
+        } catch (Throwable) {
             throw new ApiException(
                 'ERROR_CRIPTO',
                 'No se pudo generar tu par de llaves. Intenta de nuevo; si el problema continúa, avisa al equipo.',
@@ -88,7 +87,7 @@ class CertificadoUsuarioService
     {
         $solicitud = $this->solicitudes->buscarPorFolio($folio);
 
-        if ($solicitud === null || !$this->coincide($solicitud, $nombre, $correo)) {
+        if ($solicitud === null || ! $this->coincide($solicitud, $nombre, $correo)) {
             throw new ApiException(
                 'FOLIO_INVALIDO',
                 'El folio no existe o los datos no coinciden. Revisa el folio y escribe tu nombre y tu correo tal como los capturaste al solicitar el certificado.',
@@ -118,7 +117,7 @@ class CertificadoUsuarioService
         }
 
         // Atómico: si dos descargas llegan a la vez, solo una gana el folio.
-        if (!$this->solicitudes->marcarDescargado($solicitud)) {
+        if (! $this->solicitudes->marcarDescargado($solicitud)) {
             throw $this->folioCaducado();
         }
 

@@ -125,13 +125,13 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 > folio (+ nombre/correo como verificación extra). La firma la hace el admin por
 > separado (sección 3), cargando su llave privada temporalmente (nunca se almacena).
 
-- [x] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + las **dos llaves** del usuario (privada y pública) para descarga (se descartan del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio)
+- [x] **T2.1** `POST /api/usuarios/certificado/solicitud`: validar datos del usuario, generar su par de llaves + CSR, guardar la solicitud como pendiente (tabla `solicitud_certificado`) y devolver el **folio** + las **dos llaves** del usuario (privada y pública) para descarga (se descartan del servidor) · `LIBRE` · Depende de: T1.1 y T1.3 (suyas), T3.6 (**Ulises**: tabla y repositorio). Si no existe certificado de administrador vigente, responde `SIN_CERT_ADMIN` (400) sin generar llaves ni guardar la solicitud.
 - [x] **T2.2** `GET /api/usuarios/certificado/descargar`: recibir folio + nombre/correo, validar que coincidan, devolver el certificado firmado si ya está listo (error claro si sigue pendiente) y **caducar el folio** tras la descarga (no se puede volver a descargar con el mismo folio) · `LIBRE` · Depende de: T2.1 y T3.8 (**Ulises**: firma)
 - [x] **T2.3** Probar el flujo completo: solicitar → folio → firmar (admin) → descargar → folio caducado · `LIBRE` · Depende de: T2.1, T2.2 y T3.8
 
 > Implementado por Adrik en `7c4bf6b`. El contrato anterior de un solo paso (`POST /api/usuarios/certificado`) quedó obsoleto y su ruta fue eliminada.
 >
-> Verificación: `php artisan test` → 75 tests, 408 assertions. `UsuarioCertificadoEndpointTest` (11 tests) cubre solicitud, validaciones, folio único, pendiente 409, folio inválido 404, flujo completo con firma y descarga, folio caducado 410 (T7.8), intento fallido que no quema el folio y comparación flexible.
+> Verificación: `php artisan test` → 76 tests, 422 assertions. `UsuarioCertificadoEndpointTest` (12 tests) cubre solicitud, validaciones, folio único, pendiente 409, folio inválido 404, flujo completo con firma y descarga, folio caducado 410 (T7.8), intento fallido que no quema el folio, comparación flexible y el edge case sin certificado de administrador (`SIN_CERT_ADMIN`, 400, sin generar llaves ni guardar la solicitud).
 
 ## 3. Endpoints de administrador y revisión · Ulises
 
@@ -144,7 +144,7 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
 - [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `LIBRE` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 
-> Verificación: `php artisan test` → 75 tests, 408 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
+> Verificación: `php artisan test` → 76 tests, 422 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 

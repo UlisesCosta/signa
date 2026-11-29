@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ApiException;
+use App\Services\SolicitudService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -38,12 +39,11 @@ class SolicitudController extends Controller
      *
      * Implementación real: T3.5 (Ulises), con VerificadorCadena (T1.5 de Adrik).
      */
-    public function index(): JsonResponse
+    public function index(SolicitudService $servicio): JsonResponse
     {
-        // Respuesta simulada. La implementación real la hace Ulises en T3.5.
         return response()->json([
             'ok' => true,
-            'solicitudes' => [],
+            'solicitudes' => $servicio->listar(),
         ]);
     }
 

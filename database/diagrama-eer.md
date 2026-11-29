@@ -1,6 +1,6 @@
 # Diagrama EER — Signa
 
-Modelo Entidad-Relación de la base de datos (solo las 4 tablas del dominio). El
+Modelo Entidad-Relación de la base de datos (5 tablas del dominio). El
 script SQL que lo implementa está en [`schema.sql`](schema.sql).
 
 > **Regla del proyecto:** ninguna tabla almacena la llave privada. Solo se
@@ -45,10 +45,23 @@ erDiagram
         datetime fecha
     }
 
+    SOLICITUD_CERTIFICADO {
+        bigint id PK
+        string folio UK
+        string nombre
+        string organizacion
+        string correo
+        text csr_pem
+        enum estado "pendiente | firmado"
+        bigint certificado_id FK "nullable"
+        datetime fecha
+    }
+
     ADMINISTRADOR ||--o{ CERTIFICADO : "emite (emisor_id)"
     USUARIO ||--o{ CERTIFICADO : "posee (usuario_id)"
     USUARIO ||--o{ SOLICITUD_EMPLEO : "envia (usuario_id)"
     CERTIFICADO ||--o{ SOLICITUD_EMPLEO : "adjunta (certificado_id)"
+    SOLICITUD_CERTIFICADO |o--o| CERTIFICADO : "firma (certificado_id)"
 ```
 
 ## Relaciones
@@ -59,6 +72,7 @@ erDiagram
 | `usuario` → `certificado` | 1:N | Un usuario posee varios certificados a lo largo del tiempo (regenerar deja el anterior como `vigente = 0`). |
 | `usuario` → `solicitud_empleo` | 1:N | Un usuario envía muchas solicitudes. |
 | `certificado` → `solicitud_empleo` | 1:N | Una solicitud adjunta un certificado (que puede quedar no vigente después). |
+| `certificado` → `solicitud_certificado` | 1:0..1 | Al firmar una solicitud de certificado se genera el certificado correspondiente (`certificado_id`). |
 
 ## Notas de diseño
 
@@ -79,6 +93,10 @@ erDiagram
   la que se produjo).
 - **`solicitud_empleo.certificado_id`** conserva el certificado exacto que se
   adjuntó al firmar, para poder verificar la cadena de confianza después.
+- **`solicitud_certificado`** modela el flujo por folio (dos pasos): el usuario
+  pide su certificado y recibe un `folio`; el CSR queda `pendiente` hasta que el
+  admin lo firma (`firmado` + `certificado_id`). Solo guarda el CSR (llave
+  pública + datos), nunca una llave privada.
 
 ## Rotación de llaves del administrador
 

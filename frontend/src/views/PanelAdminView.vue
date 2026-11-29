@@ -1,61 +1,57 @@
 <script setup>
 import { ref, computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
-import { obtenerEstadoAdmin, generarCertificadoAdmin } from '@/services/adminService'
-import { ApiError } from '@/api/httpClient'
+import { api } from '@/services/api'
 import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargarArchivo'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
-import BaseSelect from '@/components/BaseSelect.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseSpinner from '@/components/BaseSpinner.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
-const TAMANOS_LLAVE = [2048, 3072, 4096]
-const OPCIONES_LLAVE = TAMANOS_LLAVE.map((t) => ({ value: t, label: `${t} bits` }))
-const CODIGOS_DESINCRONIZADOS = ['CERT_ADMIN_EXISTENTE', 'SIN_CERT_ADMIN']
+// Parámetros fijos del criptosistema (README): se muestran solo como información
+const PARAMETROS_FIJOS = [
+  { etiqueta: 'País (C)', valor: 'MX' },
+  { etiqueta: 'Estado (ST)', valor: 'Chiapas' },
+  { etiqueta: 'Localidad (L)', valor: 'Tuxtla Gutiérrez' },
+  { etiqueta: 'Organización (O)', valor: 'Instituto Tecnológico de Tuxtla Gutiérrez' },
+  { etiqueta: 'Llave', valor: 'RSA 2048 bits' },
+  { etiqueta: 'Resumen', valor: 'SHA-512' },
+  { etiqueta: 'Vigencia', valor: '1825 días (5 años)' }
+]
 
-// Traducción de códigos de la API a texto; si no hay traducción se usa el mensaje del servidor
+// Nombre y tipo de cada archivo que devuelve POST /api/admin/certificado
+const ARCHIVOS_ADMIN = [
+  { clave: 'llave_privada', nombre: 'admin_llave_privada.key', mime: 'application/x-pem-file' },
+  { clave: 'llave_publica', nombre: 'admin_llave_publica.pem', mime: 'application/x-pem-file' },
+  { clave: 'certificado', nombre: 'admin_certificado.crt', mime: 'application/x-x509-ca-cert' }
+]
+
+// Traducción de códigos de la API; si no hay traducción se usa el mensaje del servidor
 const MENSAJES_CODIGO = {
   SIN_CERT_ADMIN: 'Aún no existe un certificado de administrador.',
-  CERT_ADMIN_EXISTENTE: 'Ya existe un certificado de administrador. Confirma la regeneración para reemplazarlo.',
-  DATOS_INVALIDOS: 'Los datos del certificado son inválidos. Revisa los campos marcados.',
   ERROR_RED: 'No se pudo conectar con el servidor. Verifica que la API esté en ejecución.',
-  RESPUESTA_INCOMPLETA: 'El servidor no devolvió los 3 archivos esperados.',
-  RESPUESTA_INVALIDA: 'La respuesta del servidor no tiene un formato válido.'
+  RESPUESTA_INCOMPLETA: 'El servidor no devolvió los 3 archivos esperados.'
 }
 
-const valoresIniciales = () => ({
-  commonName: '',
-  organizacion: '',
-  unidadOrganizacional: '',
-  localidad: '',
-  estado: '',
-  pais: 'MX',
-  correo: '',
-  diasValidez: 365,
-  tamanoLlave: 2048
-})
+const valoresIniciales = () => ({ nombre: '', organizacion: '', correo: '' })
 
 const reglas = {
-  commonName: [
-    { validar: (v) => !!String(v).trim(), mensaje: 'El nombre común (CN) es obligatorio.' },
+  nombre: [
+    { validar: (v) => !!String(v).trim(), mensaje: 'Escribe el nombre del administrador.' },
     { validar: (v) => String(v).trim().length <= 64, mensaje: 'Máximo 64 caracteres.' }
   ],
-  organizacion: [{ validar: (v) => !!String(v).trim(), mensaje: 'La organización es obligatoria.' }],
-  pais: [{ validar: (v) => /^[A-Za-z]{2}$/.test(String(v).trim()), mensaje: 'Usa el código ISO de 2 letras (p. ej. MX).' }],
-  correo: [{
-    validar: (v) => !String(v).trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()),
-    mensaje: 'Correo electrónico no válido.'
-  }],
-  diasValidez: [{
-    validar: (v) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 3650,
-    mensaje: 'Debe ser un entero entre 1 y 3650.'
-  }],
-  tamanoLlave: [{ validar: (v) => TAMANOS_LLAVE.includes(Number(v)), mensaje: 'Tamaño de llave no permitido.' }]
+  organizacion: [
+    { validar: (v) => !!String(v).trim(), mensaje: 'Escribe el área u organización del administrador.' },
+    { validar: (v) => String(v).trim().length <= 64, mensaje: 'Máximo 64 caracteres.' }
+  ],
+  correo: [
+    { validar: (v) => !!String(v).trim(), mensaje: 'Escribe el correo electrónico del administrador.' },
+    { validar: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()), mensaje: 'El correo no tiene un formato válido.' }
+  ]
 }
 
 const { datos: form, errorVisible, marcarTocado, alEnviar } = useFormularioValidado(valoresIniciales(), reglas)
@@ -72,12 +68,12 @@ const archivosPendientes = shallowRef([])
 const existeCertificado = computed(() => estado.value?.existe === true)
 const bloqueado = computed(() => procesando.value || cargandoEstado.value || !!errorEstado.value)
 
-let controladorEstado = null
-
 function normalizarError(err, mensajePorDefecto) {
-  if (err instanceof ApiError) {
-    return { codigo: err.codigo, mensaje: MENSAJES_CODIGO[err.codigo] ?? err.mensaje }
+  if (err?.codigo) {
+    return { codigo: err.codigo, mensaje: MENSAJES_CODIGO[err.codigo] ?? err.message ?? mensajePorDefecto }
   }
+  // fetch lanza TypeError solo cuando no hay conexión con el servidor
+  if (err instanceof TypeError) return { codigo: 'ERROR_RED', mensaje: MENSAJES_CODIGO.ERROR_RED }
   return { codigo: 'ERROR_INESPERADO', mensaje: mensajePorDefecto }
 }
 
@@ -88,34 +84,28 @@ function formatearFecha(iso) {
 }
 
 async function cargarEstado() {
-  controladorEstado?.abort()
-  const ctrl = new AbortController()
-  controladorEstado = ctrl
   cargandoEstado.value = true
   errorEstado.value = null
   try {
-    const data = await obtenerEstadoAdmin({ signal: ctrl.signal })
-    estado.value = { existe: Boolean(data.existe), certificado: data.certificado ?? null }
+    const data = await api.adminEstado()
+    estado.value = {
+      existe: Boolean(data.existe),
+      administrador: data.administrador ?? null,
+      huella: data.huella ?? null,
+      fecha: data.fecha ?? null
+    }
   } catch (err) {
-    if (err?.name === 'AbortError') return
     errorEstado.value = normalizarError(err, 'No fue posible consultar el estado del certificado de administrador.')
   } finally {
-    if (controladorEstado === ctrl) cargandoEstado.value = false
+    cargandoEstado.value = false
   }
 }
 
-function construirPayload(regenerar) {
+function construirPayload() {
   return {
-    regenerar,
-    commonName: form.commonName.trim(),
+    nombre: form.nombre.trim(),
     organizacion: form.organizacion.trim(),
-    unidadOrganizacional: form.unidadOrganizacional.trim() || null,
-    localidad: form.localidad.trim() || null,
-    estado: form.estado.trim() || null,
-    pais: form.pais.trim().toUpperCase(),
-    correo: form.correo.trim() || null,
-    diasValidez: Number(form.diasValidez),
-    tamanoLlave: Number(form.tamanoLlave)
+    correo: form.correo.trim()
   }
 }
 
@@ -139,13 +129,12 @@ async function ejecutarGeneracion(regenerar) {
 
   let data
   try {
-    data = await generarCertificadoAdmin(construirPayload(regenerar))
-    const archivos = Array.isArray(data.archivos) ? data.archivos : []
-    if (archivos.length !== 3 || archivos.some((a) => !a?.nombre || !a?.contenidoBase64)) {
-      throw new ApiError({ codigo: 'RESPUESTA_INCOMPLETA', mensaje: MENSAJES_CODIGO.RESPUESTA_INCOMPLETA })
+    data = await api.generarCertificadoAdmin(construirPayload())
+    const archivos = ARCHIVOS_ADMIN.map((a) => ({ ...a, contenidoBase64: data?.archivos?.[a.clave] }))
+    if (archivos.some((a) => !a.contenidoBase64)) {
+      throw Object.assign(new Error(MENSAJES_CODIGO.RESPUESTA_INCOMPLETA), { codigo: 'RESPUESTA_INCOMPLETA' })
     }
     archivosPendientes.value = archivos
-    estado.value = { existe: true, certificado: data.certificado ?? null }
   } catch (err) {
     const { codigo, mensaje } = normalizarError(err, 'Ocurrió un error inesperado al generar el certificado.')
     alerta.value = {
@@ -154,26 +143,26 @@ async function ejecutarGeneracion(regenerar) {
       codigo
     }
     procesando.value = false
-    if (CODIGOS_DESINCRONIZADOS.includes(codigo)) cargarEstado()
+    if (codigo === 'SIN_CERT_ADMIN') cargarEstado()
     return
   }
+
+  cargarEstado()
 
   try {
     await descargarArchivosBase64(archivosPendientes.value)
     alerta.value = {
       tipo: 'exito',
-      mensaje: `${data.mensaje ?? 'Operación completada.'} Se descargaron los 3 archivos.`,
+      mensaje: `${data.mensaje ?? 'Certificado de administrador generado.'} Se descargaron los 3 archivos.`,
       pasos: regenerar
         ? [
             'Guarda la nueva llave privada en un lugar seguro y elimina la anterior.',
-            'Reemplaza el certificado de administrador anterior donde se haya distribuido.',
-            'Vuelve a emitir los certificados de usuario firmados con el certificado anterior.',
-            'Las firmas previas deberán verificarse de nuevo con la cadena nueva.'
+            'Los certificados de usuario emitidos antes ya no son válidos: deberán solicitarse de nuevo.',
+            'Usa la nueva llave privada para firmar las solicitudes de certificado pendientes.'
           ]
         : [
             'Guarda la llave privada en un lugar seguro; no se podrá volver a descargar.',
-            'Distribuye el certificado (.crt) a quienes deban confiar en la cadena.',
-            'Ya puedes emitir certificados de usuario y firmar documentos.'
+            'La necesitarás para firmar las solicitudes de certificado de los usuarios.'
           ]
     }
   } catch {
@@ -204,10 +193,7 @@ function restablecerFormulario() {
 }
 
 onMounted(cargarEstado)
-onBeforeUnmount(() => {
-  controladorEstado?.abort()
-  limpiarArchivos()
-})
+onBeforeUnmount(limpiarArchivos)
 </script>
 
 <template>
@@ -244,23 +230,19 @@ onBeforeUnmount(() => {
         <template v-else-if="estado">
           <BaseBadge
             :tipo="existeCertificado ? 'exito' : 'aviso'"
-            :texto="existeCertificado ? 'Certificado de administrador activo' : 'Aún no existe certificado de administrador'"
+            :texto="existeCertificado ? 'Certificado de administrador vigente' : 'Aún no existe certificado de administrador'"
           />
 
-          <dl v-if="existeCertificado && estado.certificado" class="detalles">
-            <dt>Sujeto</dt><dd>{{ estado.certificado.sujeto ?? '—' }}</dd>
-            <dt>Emisor</dt>
-            <dd class="detalles__emisor">
-              {{ estado.certificado.emisor ?? '—' }}
-              <BaseBadge tipo="laton" texto="Autofirmado" />
-            </dd>
-            <dt>Número de serie</dt><dd><code class="dato">{{ estado.certificado.numeroSerie ?? '—' }}</code></dd>
-            <dt>Huella SHA-256</dt><dd><code class="dato">{{ estado.certificado.huellaSha256 ?? '—' }}</code></dd>
-            <dt>Válido desde</dt><dd>{{ formatearFecha(estado.certificado.validoDesde) }}</dd>
-            <dt>Válido hasta</dt><dd>{{ formatearFecha(estado.certificado.validoHasta) }}</dd>
+          <dl v-if="existeCertificado" class="detalles">
+            <dt>Nombre (CN)</dt><dd>{{ estado.administrador?.nombre ?? '—' }}</dd>
+            <dt>Área (OU)</dt><dd>{{ estado.administrador?.organizacion ?? '—' }}</dd>
+            <dt>Correo</dt><dd>{{ estado.administrador?.correo ?? '—' }}</dd>
+            <dt>Emisor</dt><dd><BaseBadge tipo="laton" texto="Autofirmado" /></dd>
+            <dt>Huella SHA-512</dt><dd><code class="dato">{{ estado.huella ?? '—' }}</code></dd>
+            <dt>Generado</dt><dd>{{ formatearFecha(estado.fecha) }}</dd>
           </dl>
-          <p v-else-if="!existeCertificado" class="texto-suave">
-            Genera el certificado de administrador para poder emitir certificados de usuario y firmar documentos.
+          <p v-else class="texto-suave">
+            Genera el certificado de administrador para poder firmar las solicitudes de certificado de los usuarios.
           </p>
         </template>
       </div>
@@ -274,66 +256,36 @@ onBeforeUnmount(() => {
 
       <form class="tarjeta__cuerpo formulario" novalidate @submit.prevent="alEnviarFormulario">
         <fieldset :disabled="bloqueado">
-          <BaseField class="campo--completo" label="Nombre común (CN)" requerido :error="errorVisible.commonName">
+          <BaseField class="campo--completo" label="Nombre del administrador" requerido :error="errorVisible.nombre">
             <template #default="{ id, errorId, invalido }">
-              <BaseInput :id="id" v-model="form.commonName" name="commonName" maxlength="64" placeholder="Administrador Signa"
-                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('commonName')" />
+              <BaseInput :id="id" v-model="form.nombre" name="nombre" maxlength="64" placeholder="Juan Pérez"
+                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('nombre')" />
             </template>
           </BaseField>
 
-          <BaseField label="Organización (O)" requerido :error="errorVisible.organizacion">
-            <template #default="{ id, errorId, invalido }">
-              <BaseInput :id="id" v-model="form.organizacion" name="organizacion" maxlength="64"
-                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('organizacion')" />
-            </template>
-          </BaseField>
-
-          <BaseField label="Unidad organizacional (OU)">
-            <template #default="{ id }">
-              <BaseInput :id="id" v-model="form.unidadOrganizacional" name="unidadOrganizacional" maxlength="64" />
-            </template>
-          </BaseField>
-
-          <BaseField label="Localidad (L)">
-            <template #default="{ id }">
-              <BaseInput :id="id" v-model="form.localidad" name="localidad" maxlength="64" />
-            </template>
-          </BaseField>
-
-          <BaseField label="Estado (ST)">
-            <template #default="{ id }">
-              <BaseInput :id="id" v-model="form.estado" name="estado" maxlength="64" />
-            </template>
-          </BaseField>
-
-          <BaseField label="País (C)" requerido ayuda="Código ISO de 2 letras." :error="errorVisible.pais">
+          <BaseField label="Área u organización" requerido ayuda="Va en el certificado como unidad (OU)." :error="errorVisible.organizacion">
             <template #default="{ id, errorId, helpId, invalido }">
-              <BaseInput :id="id" v-model="form.pais" name="pais" maxlength="2" class="mayus"
-                :invalido="invalido" :aria-describedby="`${helpId} ${errorId}`" @blur="marcarTocado('pais')" />
+              <BaseInput :id="id" v-model="form.organizacion" name="organizacion" maxlength="64" placeholder="Ing. en Sistemas"
+                :invalido="invalido" :aria-describedby="`${helpId} ${errorId}`" @blur="marcarTocado('organizacion')" />
             </template>
           </BaseField>
 
-          <BaseField label="Correo electrónico" :error="errorVisible.correo">
+          <BaseField label="Correo electrónico" requerido :error="errorVisible.correo">
             <template #default="{ id, errorId, invalido }">
-              <BaseInput :id="id" v-model="form.correo" name="correo" type="email"
+              <BaseInput :id="id" v-model="form.correo" name="correo" type="email" maxlength="255" placeholder="admin@tuxtla.tecnm.mx"
                 :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('correo')" />
             </template>
           </BaseField>
-
-          <BaseField label="Días de validez" requerido :error="errorVisible.diasValidez">
-            <template #default="{ id, errorId, invalido }">
-              <BaseInput :id="id" v-model="form.diasValidez" name="diasValidez" type="number" min="1" max="3650"
-                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('diasValidez')" />
-            </template>
-          </BaseField>
-
-          <BaseField label="Tamaño de llave RSA" requerido :error="errorVisible.tamanoLlave">
-            <template #default="{ id, errorId, invalido }">
-              <BaseSelect :id="id" v-model="form.tamanoLlave" name="tamanoLlave" :opciones="OPCIONES_LLAVE"
-                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('tamanoLlave')" />
-            </template>
-          </BaseField>
         </fieldset>
+
+        <details class="parametros">
+          <summary>Parámetros fijos del certificado</summary>
+          <dl class="detalles">
+            <template v-for="p in PARAMETROS_FIJOS" :key="p.etiqueta">
+              <dt>{{ p.etiqueta }}</dt><dd>{{ p.valor }}</dd>
+            </template>
+          </dl>
+        </details>
 
         <div class="formulario__acciones">
           <BaseButton variante="secundario" texto="Limpiar" :disabled="procesando" @click="restablecerFormulario" />
@@ -355,7 +307,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="tarjeta__cuerpo">
         <BannerLlaveEfimera>
-          La llave privada solo existe en esta pestaña: guárdala ahora. No se almacena en el navegador y se descarta al salir.
+          La llave privada solo existe en esta pestaña: guárdala ahora. El servidor no la conserva y se descarta al salir.
         </BannerLlaveEfimera>
         <ul class="descargas">
           <li v-for="archivo in archivosPendientes" :key="archivo.nombre">
@@ -377,11 +329,11 @@ onBeforeUnmount(() => {
     >
       <p>Ya existe un certificado de administrador. Al regenerarlo:</p>
       <ul>
-        <li>Se crean <strong>nuevas llaves</strong> y la llave privada actual deja de ser válida.</li>
-        <li>Se <strong>invalida la cadena de confianza</strong>: los certificados de usuario emitidos con el certificado anterior ya no se validarán.</li>
-        <li>Las firmas verificadas con el certificado anterior no podrán validarse contra el nuevo.</li>
+        <li>Se crean <strong>nuevas llaves</strong> y la llave privada actual deja de servir.</li>
+        <li>El certificado actual queda <strong>no vigente</strong>: todos los certificados de usuario emitidos con él dejan de pasar la verificación de cadena.</li>
+        <li>Las solicitudes de empleo ya firmadas mostrarán que su certificado no fue emitido por el administrador vigente.</li>
       </ul>
-      <p><strong>Después deberás:</strong> resguardar la nueva llave privada, distribuir el nuevo certificado y volver a emitir los certificados de usuario.</p>
+      <p><strong>Después deberás:</strong> resguardar la nueva llave privada y firmar de nuevo los certificados de los usuarios.</p>
     </ModalAdvertencia>
   </section>
 </template>
@@ -425,7 +377,6 @@ onBeforeUnmount(() => {
 .detalles { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-2) var(--esp-4); margin: 0; }
 .detalles dt { font-size: 13px; font-weight: 600; color: var(--color-tinta-suave); }
 .detalles dd { margin: 0; color: var(--color-tinta); word-break: break-all; }
-.detalles__emisor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
 .dato {
   font-family: var(--fuente-datos);
@@ -445,7 +396,16 @@ onBeforeUnmount(() => {
   gap: var(--esp-4);
 }
 .campo--completo { grid-column: 1 / -1; }
-.mayus { text-transform: uppercase; }
+
+.parametros {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--color-papel);
+}
+.parametros summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--color-tinta-suave); }
+.parametros .detalles { margin-top: var(--esp-3); }
+
 .formulario__acciones {
   display: flex;
   justify-content: flex-end;
@@ -466,7 +426,7 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
-  .panel-admin { margin: var(--esp-4) var(--esp-4); padding: var(--esp-4); }
+  .panel-admin { margin: var(--esp-4); padding: var(--esp-4); }
   .formulario fieldset { grid-template-columns: 1fr; }
   .detalles { grid-template-columns: 1fr; }
 }

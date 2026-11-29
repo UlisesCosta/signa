@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Firma\FirmaElectronicaUser;
 use App\Models\SolicitudCertificado;
+use App\Repositories\AdminRepository;
 use App\Repositories\SolicitudCertificadoRepository;
 use Throwable;
 
@@ -25,6 +26,7 @@ class CertificadoUsuarioService
 {
     public function __construct(
         private readonly SolicitudCertificadoRepository $solicitudes,
+        private readonly AdminRepository $admins,
     ) {}
 
     /**
@@ -33,10 +35,18 @@ class CertificadoUsuarioService
      * @param  array{nombre: string, organizacion: string, correo: string}  $datos
      * @return array{folio: string, archivos: array{llave_privada: string, llave_publica: string}} Archivos en base64.
      *
-     * @throws ApiException ERROR_CRIPTO
+     * @throws ApiException SIN_CERT_ADMIN | ERROR_CRIPTO
      */
     public function solicitar(array $datos): array
     {
+        if (! $this->admins->existeCertificadoAdmin()) {
+            throw new ApiException(
+                'SIN_CERT_ADMIN',
+                'Todavía no existe un certificado de administrador. El administrador debe generarlo desde su panel antes de que puedas solicitar tu certificado.',
+                400,
+            );
+        }
+
         $usuario = new FirmaElectronicaUser($datos['nombre'], $datos['organizacion'], $datos['correo']);
 
         try {

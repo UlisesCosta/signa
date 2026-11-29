@@ -106,8 +106,24 @@ class UsuarioCertificadoEndpointTest extends TestCase
 
     // ---- T2.1: solicitud -------------------------------------------------
 
+    public function test_solicitar_sin_certificado_admin_devuelve_400_y_no_guarda_nada(): void
+    {
+        $response = $this->postJson(self::URL_SOLICITUD, $this->datosUsuario());
+
+        $response->assertStatus(400)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'SIN_CERT_ADMIN')
+            ->assertJsonPath('mensaje', fn (string $mensaje): bool => str_contains($mensaje, 'certificado de administrador'));
+        $response->assertJsonMissingPath('archivos');
+
+        $this->assertDatabaseCount('solicitud_certificado', 0);
+        $this->assertDatabaseCount('usuario', 0);
+        $this->assertDatabaseCount('certificado', 0);
+    }
+
     public function test_solicitar_devuelve_folio_y_las_dos_llaves_y_guarda_solo_el_csr(): void
     {
+        $this->crearAdmin();
         $datos = $this->datosUsuario();
 
         $response = $this->postJson(self::URL_SOLICITUD, $datos);
@@ -165,6 +181,8 @@ class UsuarioCertificadoEndpointTest extends TestCase
 
     public function test_solicitar_rechaza_nombre_y_organizacion_de_mas_de_64_caracteres(): void
     {
+        $this->crearAdmin();
+
         $this->postJson(self::URL_SOLICITUD, $this->datosUsuario(['nombre' => str_repeat('a', 65)]))
             ->assertUnprocessable()
             ->assertJsonPath('codigo', 'VALIDACION');
@@ -178,6 +196,8 @@ class UsuarioCertificadoEndpointTest extends TestCase
 
     public function test_cada_solicitud_recibe_un_folio_distinto(): void
     {
+        $this->crearAdmin();
+
         $uno = $this->postJson(self::URL_SOLICITUD, $this->datosUsuario())->json('folio');
         $dos = $this->postJson(self::URL_SOLICITUD, $this->datosUsuario())->json('folio');
 
@@ -189,6 +209,7 @@ class UsuarioCertificadoEndpointTest extends TestCase
 
     public function test_descargar_con_solicitud_pendiente_devuelve_409_y_no_caduca_el_folio(): void
     {
+        $this->crearAdmin();
         $datos = $this->datosUsuario();
         $folio = $this->postJson(self::URL_SOLICITUD, $datos)->json('folio');
 
@@ -202,6 +223,7 @@ class UsuarioCertificadoEndpointTest extends TestCase
 
     public function test_folio_inexistente_o_datos_que_no_coinciden_dan_el_mismo_error(): void
     {
+        $this->crearAdmin();
         $datos = $this->datosUsuario();
         $folio = $this->postJson(self::URL_SOLICITUD, $datos)->json('folio');
 

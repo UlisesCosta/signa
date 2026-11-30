@@ -3,6 +3,7 @@ import HubView from '@/views/HubView.vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import UsuarioLayout from '@/layouts/UsuarioLayout.vue'
 import PanelAdminView from '@/views/PanelAdminView.vue'
+import FirmarCertificadosView from '@/views/FirmarCertificadosView.vue'
 import PanelUsuarioView from '@/views/PanelUsuarioView.vue'
 import SolicitudEmpleoView from '@/views/SolicitudEmpleoView.vue'
 import EstadoCertificadoView from '@/views/EstadoCertificadoView.vue'
@@ -18,6 +19,7 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/certificado' },
       { path: 'certificado', name: 'admin-certificado', component: PanelAdminView },
+      { path: 'firmar', name: 'admin-firmar', component: FirmarCertificadosView },
       { path: 'solicitudes', name: 'admin-solicitudes', component: RevisionView },
     ],
   },

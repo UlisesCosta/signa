@@ -6,6 +6,11 @@
 
     <main class="hub-main">
       <section class="hub">
+        <div class="hub-bienvenida">
+          <h2>¿Qué quieres hacer hoy?</h2>
+          <p>Elige tu zona: administrador o usuario.</p>
+        </div>
+
         <div class="hub-tarjetas">
           <router-link class="zona zona-admin" to="/admin">
             <div class="zona-cabecera">
@@ -31,9 +36,18 @@
             </div>
 
             <ul class="zona-tareas">
-              <li>Crear certificado</li>
-              <li>Certificados por firmar</li>
-              <li>Solicitudes de empleo</li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Crear certificado
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M9 14l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Certificados por firmar
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Solicitudes de empleo
+              </li>
             </ul>
 
             <span class="zona-cta">
@@ -66,9 +80,18 @@
             </div>
 
             <ul class="zona-tareas">
-              <li>Solicitar certificado</li>
-              <li>Solicitud de empleo</li>
-              <li>Estado del certificado</li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M17 12v3M20 12v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Solicitar certificado
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Solicitud de empleo
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3v6c0 4.4-3 8.3-7 9.9C8 19.3 5 15.4 5 11V5l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Estado del certificado
+              </li>
             </ul>
 
             <span class="zona-cta">
@@ -80,8 +103,6 @@
             </span>
           </router-link>
         </div>
-
-        <p class="hub-confianza">Firma digital local. Tus llaves nunca salen de este equipo.</p>
       </section>
     </main>
   </div>
@@ -247,7 +268,8 @@ onMounted(async () => {
 
 .zona-cta {
   margin-top: var(--esp-4);
-  align-self: flex-end;
+  align-self: stretch;
+  justify-content: center;
   display: inline-flex;
   align-items: center;
   gap: var(--esp-1);
@@ -297,11 +319,35 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-.hub-confianza {
-  margin: var(--esp-6) 0 0;
-  text-align: center;
-  font-family: var(--fuente-marca);
+.zona-tareas li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.zona-tareas svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
   color: var(--color-tinta-suave);
+}
+
+.hub-bienvenida {
+  margin: 0 0 var(--esp-5);
+  text-align: center;
+}
+
+.hub-bienvenida h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hub-bienvenida p {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-tinta-suave);
+  font-size: 14px;
 }
 
 @media (max-width: 720px) {

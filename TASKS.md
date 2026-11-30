@@ -173,7 +173,7 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 - [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12 · Reutiliza: el formulario y la validación de esta tarea se usan tal cual en T5.2.2
 - [x] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12 · Verificado con mocks
 - [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario)
-- [ ] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**) · Nota: mientras tanto se trabaja con mocks
+- [x] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**) · Probado contra el backend real
 
 ### 5.3 Solicitud de empleo · Alexis
 - [x] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12

@@ -40,12 +40,24 @@ class SolicitudCertificadoRepository
     /**
      * Solicitudes pendientes de firma.
      *
+     * Incluye también los folios que ya se firmaron pero cuyo certificado quedó
+     * no vigente (el administrador rotó su llave antes de que el usuario lo
+     * descargara): siguen sin gastarse y el admin debe poder firmarlos de nuevo.
+     *
      * @return Collection<int, SolicitudCertificado>
      */
     public function listarPendientes(): Collection
     {
         return SolicitudCertificado::query()
-            ->where('estado', SolicitudCertificado::ESTADO_PENDIENTE)
+            ->with('certificado')
+            ->where(function ($consulta): void {
+                $consulta->where('estado', SolicitudCertificado::ESTADO_PENDIENTE)
+                    ->orWhere(function ($consulta): void {
+                        $consulta->where('estado', SolicitudCertificado::ESTADO_FIRMADO)
+                            ->whereNull('descargado_en')
+                            ->whereHas('certificado', fn ($certificado) => $certificado->where('vigente', false));
+                    });
+            })
             ->orderBy('id')
             ->get();
     }

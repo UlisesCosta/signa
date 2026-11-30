@@ -244,7 +244,7 @@ Depende de: secciones 1 a 6 terminadas.
 - [x] **T9.2** Invalidar los certificados de usuario al rotar la llave del administrador · `RotacionCertificadoAdminTest`
 - [x] **T9.3** Firmar y guardar de verdad las solicitudes de empleo, validando la cadena de confianza al enviar · `SolicitudEmpleoEndpointTest`
 - [x] **T9.6a** La descarga de un folio cuyo certificado quedó no vigente por una rotación ya no entrega el archivo: responde `CERTIFICADO_NO_VIGENTE` (409) y **no consume el folio** · `RotacionCertificadoAdminTest`
-- [ ] **T9.6b** Permitir que el admin vuelva a firmar un folio en estado `firmado` cuyo certificado no está vigente y que todavía no fue descargado (y listarlo como pendiente), para cerrar el flujo sin que el usuario empiece de nuevo.
+- [x] **T9.6b** El admin puede volver a firmar un folio en estado `firmado` cuyo certificado quedó no vigente y que el usuario nunca descargó: aparece otra vez en "Certificados por firmar" con la etiqueta *Requiere re-firma*, y al firmarlo se crea un certificado nuevo y vigente sin que el usuario empiece de nuevo. Un folio vigente o ya descargado sigue respondiendo `SOLICITUD_YA_FIRMADA` · `ReFirmaCertificadoTest`
 - [x] **T9.4** Entregar el certificado de usuario en `.crt` y descargarlo automáticamente al validar el folio (frontend) · `EstadoCertificadoView.vue` (`usuario_certificado.crt`, `application/x-x509-ca-cert`)
 - [x] **T9.5** Mapear los códigos nuevos de `POST /api/solicitudes` a mensajes con siguiente paso en el formulario de solicitud de empleo · `SolicitudEmpleoView.vue`
 

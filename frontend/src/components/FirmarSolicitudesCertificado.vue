@@ -27,6 +27,14 @@ const firmandoId = ref(null)
 // La llave solo vive en esta variable mientras se firma; nunca se guarda en el navegador
 const llave = ref(null)
 
+// Un folio que ya estaba firmado vuelve a la lista cuando su certificado quedó
+// no vigente (el admin rotó su llave antes de la descarga) y hay que firmarlo otra vez.
+function etiquetaEstado(solicitud) {
+  if (solicitud.refirma) return 'Requiere re-firma'
+  if (!solicitud.estado || solicitud.estado === 'pendiente') return 'Pendiente'
+  return solicitud.estado
+}
+
 function normalizarError(err, mensajePorDefecto) {
   if (err?.codigo) return { codigo: err.codigo, mensaje: MENSAJES_CODIGO[err.codigo] ?? err.message ?? mensajePorDefecto }
   if (err instanceof TypeError) return { codigo: 'ERROR_RED', mensaje: MENSAJES_CODIGO.ERROR_RED }
@@ -125,7 +133,7 @@ onBeforeUnmount(descartarLlave)
           <div class="solicitud__datos">
             <div class="solicitud__titulo">
               <strong>{{ s.nombre }}</strong>
-              <BaseBadge tipo="aviso" :texto="s.estado === 'pendiente' || !s.estado ? 'Pendiente' : s.estado" />
+              <BaseBadge tipo="aviso" :texto="etiquetaEstado(s)" />
             </div>
             <span class="texto-suave">{{ s.organizacion }} · {{ s.correo }}</span>
             <span class="texto-suave">Solicitada el {{ formatearFecha(s.fecha) }}</span>

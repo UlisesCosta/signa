@@ -45,6 +45,9 @@ class SolicitudCertificadoService
                     'correo' => $solicitud->correo,
                     'estado' => $solicitud->estado,
                     'fecha' => $solicitud->fecha?->toIso8601String(),
+                    // true cuando el folio ya estaba firmado y hay que firmarlo de
+                    // nuevo porque su certificado quedó no vigente.
+                    'refirma' => $solicitud->estado === SolicitudCertificado::ESTADO_FIRMADO,
                 ])
                 ->values()
                 ->all(),
@@ -67,8 +70,8 @@ class SolicitudCertificadoService
             throw new ApiException('SOLICITUD_NO_ENCONTRADA', 'La solicitud de certificado no existe.', 404);
         }
 
-        if ($solicitud->estado !== SolicitudCertificado::ESTADO_PENDIENTE) {
-            throw new ApiException('SOLICITUD_YA_FIRMADA', 'La solicitud de certificado ya fue firmada.', 422);
+        if ($solicitud->estado !== SolicitudCertificado::ESTADO_PENDIENTE && ! $this->puedeRefirmarse($solicitud)) {
+            throw new ApiException('SOLICITUD_YA_FIRMADA', $this->mensajeYaFirmada($solicitud), 422);
         }
 
         $certificadoAdmin = $this->admins->obtenerCertificadoAdminVigente();
@@ -125,6 +128,31 @@ class SolicitudCertificadoService
             'certificado_id' => $certificado->id,
             'folio' => $solicitud->folio,
         ];
+    }
+
+    /**
+     * ¿El folio se puede volver a firmar?
+     *
+     * Solo si ya estaba firmado pero su certificado dejó de ser vigente (el
+     * administrador rotó su llave) y el usuario nunca lo descargó: en ese caso no
+     * recibió nada, el folio sigue activo y no hay razón para hacerlo empezar de
+     * nuevo. Un folio ya descargado no se reabre.
+     */
+    private function puedeRefirmarse(SolicitudCertificado $solicitud): bool
+    {
+        return $solicitud->estado === SolicitudCertificado::ESTADO_FIRMADO
+            && $solicitud->descargado_en === null
+            && $solicitud->certificado !== null
+            && ! $solicitud->certificado->vigente;
+    }
+
+    private function mensajeYaFirmada(SolicitudCertificado $solicitud): string
+    {
+        if ($solicitud->descargado_en !== null) {
+            return 'Ese folio ya fue usado para descargar el certificado. Si el certificado quedó invalidado, el usuario debe solicitar uno nuevo.';
+        }
+
+        return 'La solicitud de certificado ya fue firmada.';
     }
 
     /**

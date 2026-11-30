@@ -288,7 +288,7 @@ Todo el criptosistema usa estos valores:
 
 Ninguna tabla guarda llaves privadas: solo certificados (PEM) y llaves públicas, que son información pública. La llave privada existe únicamente en memoria durante la operación que la usa, y se descarta al terminar.
 
-Regenerar el certificado de administrador marca el anterior como no vigente **y además invalida todos los certificados de usuario emitidos**: toda la cadena de confianza depende de esa llave. Las solicitudes guardadas antes de la rotación se conservan y la revisión las muestra con `cadena_valida: false`; un usuario cuyo certificado quedó invalidado ya no puede firmar una solicitud nueva hasta que el admin le firme otro (`CERTIFICADO_NO_VIGENTE`).
+Regenerar el certificado de administrador marca el anterior como no vigente **y además invalida todos los certificados de usuario emitidos**: toda la cadena de confianza depende de esa llave. Las solicitudes guardadas antes de la rotación se conservan y la revisión las muestra con `cadena_valida: false`; un usuario cuyo certificado quedó invalidado ya no puede firmar una solicitud nueva hasta que el admin le firme otro (`CERTIFICADO_NO_VIGENTE`). Si el folio ya estaba firmado pero el usuario no lo había descargado, el admin lo vuelve a ver en "Certificados por firmar" (etiqueta *Requiere re-firma*) y lo firma otra vez con la llave nueva; un folio ya descargado no se reabre.
 
 Documentación del esquema y del flujo: [`database/diagrama-eer.md`](database/diagrama-eer.md) (modelo EER) y [`database/flujo-bd.md`](database/flujo-bd.md) (flujo, tablas y ejemplo completo).
 

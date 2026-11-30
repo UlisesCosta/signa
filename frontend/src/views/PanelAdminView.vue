@@ -9,17 +9,6 @@ import BaseInput from '@/components/BaseInput.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 
-// Parámetros fijos del criptosistema (README): se muestran solo como información
-const PARAMETROS_FIJOS = [
-  { etiqueta: 'País (C)', valor: 'MX' },
-  { etiqueta: 'Estado (ST)', valor: 'Chiapas' },
-  { etiqueta: 'Localidad (L)', valor: 'Tuxtla Gutiérrez' },
-  { etiqueta: 'Organización (O)', valor: 'Instituto Tecnológico de Tuxtla Gutiérrez' },
-  { etiqueta: 'Llave', valor: 'RSA 2048 bits' },
-  { etiqueta: 'Resumen', valor: 'SHA-512' },
-  { etiqueta: 'Vigencia', valor: '1825 días (5 años)' }
-]
-
 // Nombre y tipo de cada archivo que devuelve POST /api/admin/certificado
 const ARCHIVOS_ADMIN = [
   { clave: 'llave_privada', nombre: 'admin_llave_privada.key', mime: 'application/x-pem-file' },
@@ -187,15 +176,6 @@ onBeforeUnmount(limpiarArchivos)
         </BaseField>
       </fieldset>
 
-      <details class="parametros">
-        <summary>Parámetros fijos del certificado</summary>
-        <dl class="detalles">
-          <template v-for="p in PARAMETROS_FIJOS" :key="p.etiqueta">
-            <dt>{{ p.etiqueta }}</dt><dd>{{ p.valor }}</dd>
-          </template>
-        </dl>
-      </details>
-
       <div class="form-acciones">
         <BaseButton variante="secundario" texto="Limpiar" :disabled="procesando" @click="restablecerFormulario" />
         <BaseButton
@@ -249,25 +229,6 @@ onBeforeUnmount(limpiarArchivos)
   color: var(--color-tinta-suave);
 }
 
-.detalles {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--esp-2) var(--esp-4);
-  margin: var(--esp-2) 0 0;
-}
-
-.detalles dt {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-tinta-suave);
-}
-
-.detalles dd {
-  margin: 0;
-  color: var(--color-tinta);
-  word-break: break-all;
-}
-
 .dato {
   font-family: var(--fuente-datos);
   font-size: 13px;
@@ -275,25 +236,6 @@ onBeforeUnmount(limpiarArchivos)
   border-radius: var(--radio-sm);
   padding: 2px var(--esp-2);
   word-break: break-all;
-}
-
-.parametros {
-  margin: var(--esp-4) 0 0;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm);
-  padding: var(--esp-3) var(--esp-4);
-  background: var(--color-papel);
-}
-
-.parametros summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-tinta-suave);
-}
-
-.parametros .detalles {
-  margin-top: var(--esp-3);
 }
 
 .form-acciones {
@@ -321,11 +263,5 @@ onBeforeUnmount(limpiarArchivos)
   padding: var(--esp-2) var(--esp-3);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-sm);
-}
-
-@media (max-width: 640px) {
-  .detalles {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

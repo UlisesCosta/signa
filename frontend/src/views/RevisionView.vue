@@ -136,6 +136,11 @@ function formatoFecha(fecha) {
 </script>
 
 <style scoped>
+.view {
+  max-width: 960px;
+  margin-inline: auto;
+}
+
 .revision-acciones {
   display: flex;
   justify-content: flex-end;

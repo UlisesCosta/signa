@@ -138,7 +138,7 @@ body {
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 960px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: var(--esp-6) var(--esp-4);
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ApiException;
+use App\Services\SolicitudEmpleoService;
 use App\Services\SolicitudService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,9 @@ class SolicitudController extends Controller
      * Recibe datos del formulario, la llave privada (archivo) y el certificado
      * (archivo) como FormData. Firma la solicitud y guarda datos, firma y certificado.
      *
+     * La respuesta al usuario es neutra: no revela el resultado de las
+     * verificaciones (eso queda reservado al administrador).
+     *
      * @bodyParam datos array required Datos del formulario de solicitud.
      * @bodyParam llave_privada file required Archivo de llave privada (.pem).
      * @bodyParam certificado file required Archivo de certificado (.pem).
@@ -60,17 +64,17 @@ class SolicitudController extends Controller
      * @response 201 {
      *   "ok": true,
      *   "solicitud": { "id": 1, "fecha": "2026-11-27T09:30:00" },
-     *   "mensaje": "Solicitud firmada y guardada."
+     *   "mensaje": "Tu solicitud fue enviada correctamente y está pendiente de revisión."
      * }
      * @response 400 {
      *   "ok": false,
-     *   "codigo": "VALIDACION",
-     *   "mensaje": "Datos inválidos."
+     *   "codigo": "ERROR_SOLICITUD",
+     *   "mensaje": "No fue posible enviar la solicitud. Inténtalo nuevamente."
      * }
      *
      * Implementación real: T4.1 a T4.3 (Alexis).
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, SolicitudEmpleoService $servicio): JsonResponse
     {
         $validado = $request->validate([
             'datos' => ['required'],
@@ -87,13 +91,19 @@ class SolicitudController extends Controller
             throw new ApiException('VALIDACION', 'Los datos del formulario no son un JSON válido.');
         }
 
+        $solicitud = $servicio->registrar(
+            $datos,
+            (string) $request->file('llave_privada')->getContent(),
+            (string) $request->file('certificado')->getContent(),
+        );
+
         return response()->json([
             'ok' => true,
             'solicitud' => [
-                'id' => 1,
-                'fecha' => now()->toIso8601String(),
+                'id' => $solicitud->id,
+                'fecha' => $solicitud->fecha?->toIso8601String(),
             ],
-            'mensaje' => 'Solicitud registrada.',
+            'mensaje' => 'Tu solicitud fue enviada correctamente y está pendiente de revisión.',
         ], 201);
     }
 }

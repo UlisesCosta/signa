@@ -149,8 +149,8 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 ## 4. Endpoint de solicitudes · Alexis
 
 - [x] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
-- [ ] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `LIBRE` · Depende de: T1.4 (**Adrik**: `firmar()`)
-- [ ] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya)
+- [x] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `LIBRE` · Depende de: T1.4 (**Adrik**: `firmar()`)
+- [x] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya)
 
 ## 5. Frontend por secciones
 

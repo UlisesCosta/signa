@@ -183,7 +183,7 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 
 - [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12 · Reutiliza: el formulario y la validación de esta tarea se usan tal cual en T5.2.2
 - [x] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12 · Verificado con mocks
-- [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario)
+- [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario) · El certificado se descarga solo, como `usuario_certificado.crt`
 - [x] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**) · Probado contra el backend real
 
 ### 5.3 Solicitud de empleo · Alexis
@@ -242,4 +242,8 @@ Depende de: secciones 1 a 6 terminadas.
 - [ ] **T9.1** Administrador único con historial: el sistema reutiliza la fila del administrador (se actualiza nombre/organización/correo al regenerar), pero no guarda versiones anteriores de esos datos. Decidir si el historial se reconstruye desde los certificados emitidos (cada uno guarda `emisor_id`, su PEM y su fecha) o si se agrega una tabla de versiones. · Segunda prioridad.
 - [x] **T9.2** Invalidar los certificados de usuario al rotar la llave del administrador · `RotacionCertificadoAdminTest`
 - [x] **T9.3** Firmar y guardar de verdad las solicitudes de empleo, validando la cadena de confianza al enviar · `SolicitudEmpleoEndpointTest`
-- [ ] **T9.4** Entregar el certificado de usuario en `.crt` y descargarlo automáticamente al validar el folio (frontend)
+- [x] **T9.4** Entregar el certificado de usuario en `.crt` y descargarlo automáticamente al validar el folio (frontend) · `EstadoCertificadoView.vue` (`usuario_certificado.crt`, `application/x-x509-ca-cert`)
+- [x] **T9.5** Mapear los códigos nuevos de `POST /api/solicitudes` a mensajes con siguiente paso en el formulario de solicitud de empleo · `SolicitudEmpleoView.vue`
+
+> Rama del frontend: `feat/ulises-certificado-crt`, fusionada en `feat/ulises-backend` (`6ca65fc`).
+> Verificación: `npm run build` en `frontend/` sin errores.

@@ -160,8 +160,9 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 > y que encadene con el certificado de administrador **vigente**; después firma el
 > texto canónico con la llave del usuario y guarda datos, firma y certificado.
 > Códigos nuevos: `CERTIFICADO_INVALIDO` (400), `CERTIFICADO_NO_EMITIDO_POR_ADMIN` (422),
-> `CERTIFICADO_NO_VIGENTE` (422) y `LLAVE_INVALIDA` (422). Ninguna llave privada se
-> escribe a disco ni a la base (lo verifica `SolicitudEmpleoEndpointTest`).
+> `CERTIFICADO_NO_VIGENTE` (422) y `LLAVE_INVALIDA` (422). `SolicitudEmpleoEndpointTest`
+> comprueba que la llave privada no quede en la fila guardada ni en la respuesta;
+> queda para T7.6 la revisión manual de logs y disco.
 
 ## 5. Frontend por secciones
 
@@ -242,6 +243,7 @@ Depende de: secciones 1 a 6 terminadas.
 - [ ] **T9.1** Administrador único con historial: el sistema reutiliza la fila del administrador (se actualiza nombre/organización/correo al regenerar), pero no guarda versiones anteriores de esos datos. Decidir si el historial se reconstruye desde los certificados emitidos (cada uno guarda `emisor_id`, su PEM y su fecha) o si se agrega una tabla de versiones. · Segunda prioridad.
 - [x] **T9.2** Invalidar los certificados de usuario al rotar la llave del administrador · `RotacionCertificadoAdminTest`
 - [x] **T9.3** Firmar y guardar de verdad las solicitudes de empleo, validando la cadena de confianza al enviar · `SolicitudEmpleoEndpointTest`
+- [ ] **T9.6** Si el admin rota su llave entre la firma de un folio y su descarga, el folio se puede descargar igual y entrega un `.crt` que el sistema ya rechazaría al firmar una solicitud. Decidir si la descarga debe rechazarse (`CERTIFICADO_NO_VIGENTE`) y volver la solicitud a `pendiente` para que el admin la firme de nuevo.
 - [x] **T9.4** Entregar el certificado de usuario en `.crt` y descargarlo automáticamente al validar el folio (frontend) · `EstadoCertificadoView.vue` (`usuario_certificado.crt`, `application/x-x509-ca-cert`)
 - [x] **T9.5** Mapear los códigos nuevos de `POST /api/solicitudes` a mensajes con siguiente paso en el formulario de solicitud de empleo · `SolicitudEmpleoView.vue`
 

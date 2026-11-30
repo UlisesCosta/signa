@@ -306,3 +306,16 @@ body {
   border-top: 1px solid var(--color-borde);
   background: var(--color-papel);
 }
+
+.app-footer span {
+  display: block;
+}
+
+.app-footer-titulo {
+  color: var(--color-tinta);
+  font-weight: 600;
+}
+
+.app-footer-sub {
+  font-size: 0.8rem;
+}

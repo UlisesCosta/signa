@@ -3,7 +3,8 @@
     <router-view />
 
     <footer class="app-footer">
-      Sistema de firma digital interno — proyecto final de Sistemas Operativos
+      <span class="app-footer-titulo">Signa · Sistema de firma digital interno</span>
+      <span class="app-footer-sub">Elaborado para la materia de Sistemas Operativos</span>
     </footer>
   </div>
 </template>

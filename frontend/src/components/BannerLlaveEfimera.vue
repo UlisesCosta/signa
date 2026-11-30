@@ -6,8 +6,7 @@
     </svg>
     <p class="banner-texto">
       <slot>
-        Tu llave privada nunca se guarda. Se usa para firmar en este momento y solo tú
-        tienes la copia descargada.
+        Descarga y guarda tu llave privada: no podrás volver a descargarla.
       </slot>
     </p>
   </div>

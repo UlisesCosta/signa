@@ -42,6 +42,13 @@ export function useFormularioValidado(valoresIniciales, reglas) {
     tocado[campo] = true
   }
 
+  // Limpia los datos y el estado de validación (sin dejar campos marcados en rojo).
+  function reiniciar() {
+    Object.assign(datos, valoresIniciales)
+    for (const campo in tocado) tocado[campo] = false
+    intentos.envios = 0
+  }
+
   function alEnviar(fn) {
     intentos.envios++
     if (!esValido.value) {
@@ -52,5 +59,5 @@ export function useFormularioValidado(valoresIniciales, reglas) {
     return fn()
   }
 
-  return { datos, errores, errorVisible, esValido, marcarTocado, alEnviar }
+  return { datos, errores, errorVisible, esValido, marcarTocado, reiniciar, alEnviar }
 }

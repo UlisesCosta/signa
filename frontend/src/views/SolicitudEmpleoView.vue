@@ -113,7 +113,7 @@ import BaseTextarea from '@/components/BaseTextarea.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseFileDrop from '@/components/BaseFileDrop.vue'
 
-const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioValidado(
+const { datos, errorVisible, esValido, marcarTocado, reiniciar, alEnviar } = useFormularioValidado(
   { puesto: '', empresa: '', experiencia: '', mensaje: '' },
   {
     puesto: [{ validar: (v) => v.trim().length > 0, mensaje: 'El puesto es obligatorio' }],
@@ -170,10 +170,7 @@ async function enviar() {
 }
 
 function limpiar() {
-  datos.puesto = ''
-  datos.empresa = ''
-  datos.experiencia = ''
-  datos.mensaje = ''
+  reiniciar()
   llavePrivada.value = null
   certificado.value = null
 }

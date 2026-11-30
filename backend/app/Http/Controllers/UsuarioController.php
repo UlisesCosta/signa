@@ -103,6 +103,11 @@ class UsuarioController extends Controller
      *   "codigo": "FOLIO_CADUCADO",
      *   "mensaje": "Este folio ya se usó para descargar el certificado. ..."
      * }
+     * @response 409 scenario="El administrador rotó su llave después de firmar" {
+     *   "ok": false,
+     *   "codigo": "CERTIFICADO_NO_VIGENTE",
+     *   "mensaje": "El administrador regeneró su llave después de firmar tu certificado, ... El folio sigue activo: ..."
+     * }
      */
     public function descargarCertificado(Request $request, CertificadoUsuarioService $servicio): JsonResponse
     {

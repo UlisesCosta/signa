@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Certificado;
+use App\Models\SolicitudCertificado;
+use App\Repositories\SolicitudCertificadoRepository;
 use App\Services\CertificadoAdminService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\Support\FlujoDeCertificados;
@@ -53,6 +55,31 @@ class RotacionCertificadoAdminTest extends TestCase
             ->where('tipo', Certificado::TIPO_ADMIN)
             ->where('vigente', true)
             ->count());
+    }
+
+    public function test_a_folio_signed_before_a_rotation_cannot_be_downloaded_and_keeps_the_folio_unspent(): void
+    {
+        $admin = $this->generarCertificadoAdmin();
+        $solicitud = $this->solicitarYFirmarCertificadoUsuario($admin);
+        $this->assertSame(SolicitudCertificado::ESTADO_FIRMADO, $solicitud['solicitud']->estado);
+
+        // El administrador rota su llave antes de que el usuario descargue.
+        $this->rotarAdmin();
+
+        $response = $this->getJson('/api/usuarios/certificado/descargar?'.http_build_query([
+            'folio' => $solicitud['folio'],
+            'nombre' => $solicitud['datos']['nombre'],
+            'correo' => $solicitud['datos']['correo'],
+        ]));
+
+        $response->assertStatus(409)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'CERTIFICADO_NO_VIGENTE');
+
+        // No se quemó el folio: el administrador todavía puede volver a firmarlo.
+        $registro = app(SolicitudCertificadoRepository::class)->buscarPorFolio($solicitud['folio']);
+        $this->assertNotNull($registro);
+        $this->assertNull($registro->descargado_en);
     }
 
     public function test_a_new_user_certificate_issued_after_rotation_stays_vigente(): void

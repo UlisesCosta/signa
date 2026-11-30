@@ -91,7 +91,7 @@ class CertificadoUsuarioService
      *
      * @return array{certificado: string} Certificado en base64.
      *
-     * @throws ApiException FOLIO_INVALIDO | FOLIO_CADUCADO | SOLICITUD_PENDIENTE | CERTIFICADO_NO_DISPONIBLE
+     * @throws ApiException FOLIO_INVALIDO | FOLIO_CADUCADO | SOLICITUD_PENDIENTE | CERTIFICADO_NO_DISPONIBLE | CERTIFICADO_NO_VIGENTE
      */
     public function descargar(string $folio, string $nombre, string $correo): array
     {
@@ -123,6 +123,17 @@ class CertificadoUsuarioService
                 'CERTIFICADO_NO_DISPONIBLE',
                 'Tu solicitud aparece como firmada, pero no se encontró el certificado. Avisa al administrador.',
                 500,
+            );
+        }
+
+        // La firma del certificado sigue siendo matemáticamente válida, pero el
+        // ancla de la cadena cambió: un archivo así ya no sirve para firmar.
+        // No se consume el folio, para que el admin pueda firmarlo de nuevo.
+        if (! $certificado->vigente) {
+            throw new ApiException(
+                'CERTIFICADO_NO_VIGENTE',
+                'El administrador regeneró su llave después de firmar tu certificado, así que ese certificado ya no sirve. Tu folio sigue activo: pídele al administrador que lo firme de nuevo.',
+                409,
             );
         }
 

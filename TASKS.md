@@ -240,10 +240,11 @@ Depende de: secciones 1 a 6 terminadas.
 
 ## 9. Pendientes de la revisión del docente · Ulises
 
-- [ ] **T9.1** Administrador único con historial: el sistema reutiliza la fila del administrador (se actualiza nombre/organización/correo al regenerar), pero no guarda versiones anteriores de esos datos. Decidir si el historial se reconstruye desde los certificados emitidos (cada uno guarda `emisor_id`, su PEM y su fecha) o si se agrega una tabla de versiones. · Segunda prioridad.
+- [x] **T9.1** Administrador único **sin** historial: decisión del equipo (30 nov) — se sobrescribe la fila de `administrador` en cada regeneración y no se guardan versiones anteriores de sus datos. Es el comportamiento actual (`AdminRepository::actualizarAdministrador`); los certificados emitidos conservan su PEM, su fecha y su `emisor_id`, así que no se rompe nada de lo ya emitido. · Cerrada por decisión.
 - [x] **T9.2** Invalidar los certificados de usuario al rotar la llave del administrador · `RotacionCertificadoAdminTest`
 - [x] **T9.3** Firmar y guardar de verdad las solicitudes de empleo, validando la cadena de confianza al enviar · `SolicitudEmpleoEndpointTest`
-- [ ] **T9.6** Si el admin rota su llave entre la firma de un folio y su descarga, el folio se puede descargar igual y entrega un `.crt` que el sistema ya rechazaría al firmar una solicitud. Decidir si la descarga debe rechazarse (`CERTIFICADO_NO_VIGENTE`) y volver la solicitud a `pendiente` para que el admin la firme de nuevo.
+- [x] **T9.6a** La descarga de un folio cuyo certificado quedó no vigente por una rotación ya no entrega el archivo: responde `CERTIFICADO_NO_VIGENTE` (409) y **no consume el folio** · `RotacionCertificadoAdminTest`
+- [ ] **T9.6b** Permitir que el admin vuelva a firmar un folio en estado `firmado` cuyo certificado no está vigente y que todavía no fue descargado (y listarlo como pendiente), para cerrar el flujo sin que el usuario empiece de nuevo.
 - [x] **T9.4** Entregar el certificado de usuario en `.crt` y descargarlo automáticamente al validar el folio (frontend) · `EstadoCertificadoView.vue` (`usuario_certificado.crt`, `application/x-x509-ca-cert`)
 - [x] **T9.5** Mapear los códigos nuevos de `POST /api/solicitudes` a mensajes con siguiente paso en el formulario de solicitud de empleo · `SolicitudEmpleoView.vue`
 

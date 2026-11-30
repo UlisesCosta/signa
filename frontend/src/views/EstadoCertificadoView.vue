@@ -119,6 +119,8 @@ const MENSAJES = {
   FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
   CERTIFICADO_NO_DISPONIBLE:
     'Tu solicitud está firmada, pero no se encontró el certificado. Avisa al administrador.',
+  CERTIFICADO_NO_VIGENTE:
+    'El administrador regeneró su llave después de firmar tu certificado, así que ese archivo ya no sirve. Tu folio sigue activo: pídele que lo firme de nuevo.',
 }
 
 function traducirError(error) {

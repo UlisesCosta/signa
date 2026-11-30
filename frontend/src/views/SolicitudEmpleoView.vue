@@ -1,5 +1,6 @@
 <template>
   <section class="view">
+    <div class="view-contenido">
     <h1>Solicitud de empleo</h1>
     <p class="texto-suave">
       Completa el formulario, adjunta tu llave privada y tu certificado, y firma la solicitud.
@@ -69,7 +70,7 @@
           v-model="llavePrivada"
           accept=".pem,.key"
           titulo="Arrastra tu llave privada o haz clic para elegirla"
-          ayuda="Se usará al firmar y se descartará."
+          ayuda="Se usará al firmar esta solicitud."
         />
       </div>
 
@@ -98,6 +99,15 @@
         />
       </div>
     </form>
+    </div>
+
+    <div ref="panelRef" class="panel-ancla">
+      <PanelEntregables :visible="confirmado" titulo="Solicitud enviada">
+        <p class="panel-nota">
+          Tu solicitud de empleo se firmó y se guardó correctamente.
+        </p>
+      </PanelEntregables>
+    </div>
   </section>
 </template>
 
@@ -106,6 +116,7 @@ import { computed, nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
@@ -129,10 +140,13 @@ const certificado = ref(null)
 const cargando = ref(false)
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 const alertaRef = ref(null)
+const panelRef = ref(null)
+const confirmado = ref(false)
 
-async function mostrarAlerta() {
+async function mostrarResultado() {
   await nextTick()
-  alertaRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const destino = confirmado.value ? panelRef.value : alertaRef.value
+  destino?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 const credencialesListas = computed(() => Boolean(llavePrivada.value && certificado.value))
@@ -148,6 +162,7 @@ function datosFormulario() {
 
 async function enviar() {
   alerta.mensaje = ''
+  confirmado.value = false
   const formData = new FormData()
   formData.append('datos', JSON.stringify(datosFormulario()))
   formData.append('llave_privada', llavePrivada.value)
@@ -155,15 +170,14 @@ async function enviar() {
 
   cargando.value = true
   try {
-    const respuesta = await api.crearSolicitud(formData)
-    alerta.tipo = 'exito'
-    alerta.mensaje = respuesta?.mensaje || 'Solicitud firmada y guardada.'
+    await api.crearSolicitud(formData)
+    confirmado.value = true
     limpiar()
-    await mostrarAlerta()
+    await mostrarResultado()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = error?.message || 'Ocurrió un error al enviar la solicitud.'
-    await mostrarAlerta()
+    await mostrarResultado()
   } finally {
     cargando.value = false
   }
@@ -178,8 +192,19 @@ function limpiar() {
 
 <style scoped>
 .view {
-  max-width: 640px;
+  display: grid;
+  gap: var(--esp-6);
+  max-width: 1180px;
   margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .view {
+    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .bloque-titulo {
@@ -192,6 +217,10 @@ function limpiar() {
 }
 
 .alerta-ancla {
+  scroll-margin-top: var(--esp-6);
+}
+
+.panel-ancla {
   scroll-margin-top: var(--esp-6);
 }
 </style>

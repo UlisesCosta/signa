@@ -13,7 +13,9 @@ if ! grep -qE '^APP_KEY=.+' .env; then
     php artisan key:generate --force
 fi
 
-# Descubre paquetes (composer install usó --no-scripts).
+# Descubre paquetes (composer install usó --no-scripts). El cache del host puede
+# referenciar paquetes dev que la imagen no instala (por ejemplo, Laravel Boost).
+rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
 php artisan package:discover --ansi || true
 
 # Asegura permisos de escritura para Laravel.

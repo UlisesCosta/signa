@@ -55,13 +55,13 @@ Todo ──► T7 integración y pruebas ──► T8 reporte y entrega
 
 | Persona | Puede avanzar ya (sin esperar a nadie) | Se bloquea si falta |
 |---|---|---|
-| **Adrik** | T2.1–T2.3 (flujo por folio), T6.1 y T6.2 | T2 completo; T5.2.4 ya puede integrar |
-| **Ulises** | T3.6, T3.7 y T3.8 (tabla, listar y firmar), T6.1 y T6.2 | T3 completo; T6.3 espera al resto |
+| **Adrik** | T2.1-T2.3 (flujo por folio), T6.1/T6.2 y T8.1 | T2 y Docker completos; T8.1 es su parte del reporte |
+| **Ulises** | T3.6-T3.8, T6.1-T6.3 y T8.2 | T3 y Docker completos; T8.2 espera T8.1 |
 | **Alexis** | T4.1 (validaciones), T5.2.2 y T5.2.3 (folio y descarga) con mocks, T5.3 | T4.2/T4.3 ya tienen T1.4 y T3.1 disponibles; T5.2.4 ya puede integrar |
 | **Kode** | Toda la UI de T5.1 con mocks | T5.1.5 y T5.1.6 ya pueden integrar con T3.2/T3.3/T3.7/T3.8 |
 | **Rafa** | Toda la UI de T5.4 con mocks | T5.4.4 ya puede integrar con T3.5 |
 
-Cuellos de botella: **Alexis** (T4.2/T4.3 y las integraciones T5.2.4/T5.3.4) y las integraciones de **Kode**/**Rafa**. El backend del flujo por folio (T2 + T3) ya está completo y probado.
+Cuellos de botella: **Alexis** (T4.2/T4.3 y las integraciones T5.2.4/T5.3.4) y las integraciones de **Kode**/**Rafa**. El backend del flujo por folio (T2 + T3) y Docker (T6) ya están completos y probados.
 
 ---
 

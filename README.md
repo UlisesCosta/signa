@@ -276,20 +276,94 @@ Regenerar el certificado de administrador marca el anterior como no vigente: las
 
 Documentación del esquema y del flujo: [`database/diagrama-eer.md`](database/diagrama-eer.md) (modelo EER) y [`database/flujo-bd.md`](database/flujo-bd.md) (flujo, tablas y ejemplo completo).
 
-## Docker (opcional, para el despliegue final)
+## Docker (todo el proyecto)
 
-El proyecto incluye `docker-compose.yml` con tres servicios (`db`, `backend`, `frontend`). Se usa al final, cuando se decida montar todo junto:
+Requisito: **Docker Desktop instalado y corriendo**. En Windows, abrí Docker Desktop y esperá a que el engine esté disponible antes de ejecutar los comandos.
+
+### Levantar todo desde cero
+
+Desde la raíz del repositorio:
 
 ```bash
-cp .env.example .env           # en la raíz: variables de docker-compose
-docker compose up --build
+cp .env.example .env
+docker compose up --build -d
+docker compose ps
 ```
 
-- `db`: MySQL 8, carga `database/schema.sql` al inicializar.
-- `backend`: Laravel servido por Nginx + PHP-FPM (http://localhost:8000).
-- `frontend`: build de Vue servido por Nginx, con proxy de `/api` al backend (http://localhost:8080).
+La primera vez tarda unos minutos (Composer y npm). Cuando `signa-db` figure `healthy` y `signa-backend` / `signa-frontend` en `Up`, abrí:
 
-Las contraseñas se leen de `.env` (raíz), no están hardcodeadas en el compose.
+- **Frontend:** http://localhost:8080
+- **API:** http://localhost:8000
+- **Documentación (Scramble):** http://localhost:8000/docs/api
+- **MySQL desde el host:** `localhost:3308` (usuario y contraseña de `.env`)
+
+Para desarrollo local alcanzan los valores de `.env.example`; cambiá las contraseñas si vas a exponer los puertos.
+
+### Servicios
+
+| Servicio | Qué hace | Puerto host |
+|---|---|---|
+| `db` | MySQL 8. Carga `database/schema.sql` al crear el volumen. | `3308` |
+| `backend` | Laravel + PHP-FPM + Nginx + Supervisor. | `8000` |
+| `frontend` | Build de Vue servido por Nginx; redirige `/api` al backend. | `8080` |
+
+### Datos y esquema
+
+- `database/schema.sql` es la fuente de verdad para Docker: el contenedor `db` lo ejecuta **solo cuando el volumen está vacío**.
+- El backend **no corre migraciones** en Docker.
+- Si cambiás el esquema (migración nueva o `schema.sql`), recreá el volumen:
+
+```bash
+docker compose down -v
+docker compose up --build -d
+```
+
+`down -v` borra la base; usalo solo en desarrollo.
+
+- El backend guarda `vendor/` y `bootstrap/cache/` en volúmenes propios, así no depende de que el host tenga Composer ni de un cache local.
+
+### Código y dependencias
+
+- `backend/` está montado como bind mount: los cambios de PHP se ven al instante.
+- Si cambiás `composer.json` / `composer.lock`, reconstruí el backend:
+
+```bash
+docker compose build --no-cache backend
+docker compose up -d --force-recreate backend
+```
+
+- Si cambiás `package.json` / `package-lock.json`, reconstruí el frontend:
+
+```bash
+docker compose build --no-cache frontend
+docker compose up -d --force-recreate frontend
+```
+
+### Logs, parar y ejecutar comandos
+
+```bash
+docker compose logs -f                 # todos los servicios
+docker compose logs -f backend         # solo backend
+docker compose down                    # parar (conserva la base)
+docker compose down -v                 # parar y borrar la base
+docker compose exec backend php artisan about
+docker compose exec backend php artisan route:list --path=api
+docker compose exec db mysql -usigna -p signa
+```
+
+### Problemas comunes
+
+- **Puerto ocupado:** cambiá el lado izquierdo del mapeo en `docker-compose.yml` (`8000`, `8080` o `3308`).
+- **El backend no arranca o falla un provider:** recreá los volúmenes con `docker compose down -v` y volvé a levantar.
+- **Falta una tabla o columna nueva:** el volumen de MySQL ya existía; corré `docker compose down -v` y volvé a levantar.
+- **No hay certificado de administrador:** el flujo de usuario responde `SIN_CERT_ADMIN`; primero generá el certificado desde el panel de administrador.
+
+Verificación rápida:
+
+```bash
+curl http://localhost:8000/api/admin/estado
+# {"ok":true,"existe":false} en una base nueva
+```
 
 ## Entregables
 

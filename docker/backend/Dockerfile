@@ -3,7 +3,7 @@
 # Una sola imagen que corre PHP-FPM y Nginx con Supervisor. El esquema de la
 # base de datos NO se crea aquí: lo carga el contenedor `db` desde schema.sql.
 
-FROM php:8.3-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 # Nginx, Supervisor y libzip (para la extensión zip)
 RUN apk add --no-cache \
@@ -35,4 +35,4 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 EXPOSE 80
 
 ENTRYPOINT ["entrypoint.sh"]
-CMD ["supervisord", "-c", "/etc/supervisor/supervisord.conf"]
+CMD ["supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

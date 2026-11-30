@@ -5,10 +5,12 @@ namespace Tests\Unit;
 use App\Firma\FirmaElectronicaAdmin;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\CertificadosDePrueba;
+use Tests\Support\ParseoCertificados;
 
 class FirmaElectronicaAdminTest extends TestCase
 {
     use CertificadosDePrueba;
+    use ParseoCertificados;
 
     public function test_generar_llaves_crea_un_par_rsa_de_2048_bits_en_pem(): void
     {
@@ -31,17 +33,18 @@ class FirmaElectronicaAdminTest extends TestCase
     public function test_el_certificado_es_autofirmado_con_el_dn_y_la_vigencia_esperados(): void
     {
         $admin = $this->crearAdmin();
-        $info = openssl_x509_parse($admin->getCertificado());
+        $parse = $this->parsearCertificado($admin->getCertificado());
+        $subject = $parse['subject'];
+        $info = $parse['info'];
 
-        $this->assertIsArray($info);
-        $this->assertSame($info['subject'], $info['issuer']);
-        $this->assertSame('MX', $info['subject']['C']);
-        $this->assertSame('Chiapas', $info['subject']['ST']);
-        $this->assertSame('Tuxtla Gutiérrez', $info['subject']['L']);
-        $this->assertSame('Instituto Tecnológico de Tuxtla Gutiérrez', $info['subject']['O']);
-        $this->assertSame('Ing. en Sistemas Computacionales', $info['subject']['OU']);
-        $this->assertSame('María Gómez', $info['subject']['CN']);
-        $this->assertSame('admin@tuxtla.tecnm.mx', $info['subject']['emailAddress']);
+        $this->assertSame($subject, $parse['issuer']);
+        $this->assertSame('MX', $subject['C']);
+        $this->assertSame('Chiapas', $subject['ST']);
+        $this->assertSame('Tuxtla Gutiérrez', $subject['L']);
+        $this->assertSame('Instituto Tecnológico de Tuxtla Gutiérrez', $subject['O']);
+        $this->assertSame('Ing. en Sistemas Computacionales', $subject['OU']);
+        $this->assertSame('María Gómez', $subject['CN']);
+        $this->assertSame('admin@tuxtla.tecnm.mx', $subject['emailAddress']);
 
         $dias = ($info['validTo_time_t'] - $info['validFrom_time_t']) / 86400;
         $this->assertEqualsWithDelta(1825, $dias, 0.01);

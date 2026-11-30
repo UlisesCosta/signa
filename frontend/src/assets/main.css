@@ -104,24 +104,9 @@ body {
 .app-title {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-2);
   font-family: var(--fuente-marca);
   font-size: 1.5rem;
   color: var(--color-tinta);
-}
-
-.app-title::before {
-  content: 'S';
-  display: inline-grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  background: var(--color-sello);
-  color: #ffffff;
-  border-radius: var(--radio);
-  font-family: var(--fuente-cuerpo);
-  font-size: 0.95rem;
-  font-weight: 700;
 }
 
 .app-nav {

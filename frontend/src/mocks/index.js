@@ -37,6 +37,26 @@ export const solicitudesMock = [
   },
 ]
 
+/** Solicitudes de certificado pendientes de firma (panel admin, T5.1.6). */
+let solicitudesCertificadoMock = [
+  {
+    id: 1,
+    nombre: 'María López',
+    organizacion: 'Ing. en Sistemas',
+    correo: 'maria@empresa.com',
+    estado: 'pendiente',
+    fecha: '2026-11-27T09:30:00',
+  },
+  {
+    id: 2,
+    nombre: 'Juan Pérez',
+    organizacion: 'Diseño UX',
+    correo: 'juan@empresa.com',
+    estado: 'pendiente',
+    fecha: '2026-11-27T10:15:00',
+  },
+]
+
 /** Retorna datos simulados tras una pequeña latencia. */
 function simularLatencia(datos, ms = 400) {
   return new Promise((resolver) => {
@@ -61,15 +81,45 @@ export const apiMock = {
     })
   },
 
-  async generarCertificadoUsuario(datos) {
+  async solicitarCertificado(datos) {
+    // El backend genera 16 bytes aleatorios (32 hex); el mock imita ese formato.
+    const folio = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
     return simularLatencia({
       ok: true,
+      folio,
       archivos: {
         llave_privada: 'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t',
         llave_publica: 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0=',
+      },
+      mensaje: 'Solicitud registrada. Guarda tu folio y descarga tus llaves.',
+    })
+  },
+
+  async descargarCertificado({ folio }) {
+    if (folio.startsWith('PENDIENTE')) {
+      return simularLatencia({
+        ok: false,
+        codigo: 'SOLICITUD_PENDIENTE',
+        mensaje: 'Tu certificado aún está pendiente de firma por el administrador.',
+      })
+    }
+
+    if (folio.startsWith('USADO')) {
+      return simularLatencia({
+        ok: false,
+        codigo: 'FOLIO_CADUCADO',
+        mensaje: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
+      })
+    }
+
+    return simularLatencia({
+      ok: true,
+      archivos: {
         certificado: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t',
       },
-      mensaje: 'Certificado de usuario generado (mock).',
+      mensaje: 'Certificado firmado por el administrador.',
     })
   },
 
@@ -86,5 +136,21 @@ export const apiMock = {
 
   async listarSolicitudes() {
     return simularLatencia({ ok: true, solicitudes: solicitudesMock })
+  },
+
+  async listarSolicitudesCertificado() {
+    return simularLatencia({ ok: true, solicitudes: [...solicitudesCertificadoMock] })
+  },
+
+  async firmarSolicitudCertificado(id) {
+    const solicitud = solicitudesCertificadoMock.find((s) => s.id === id)
+    solicitudesCertificadoMock = solicitudesCertificadoMock.filter((s) => s.id !== id)
+    return simularLatencia({
+      ok: true,
+      folio: `SIG-${id}`,
+      certificado_id: id,
+      mensaje: 'Certificado firmado correctamente (mock).',
+      nombre: solicitud?.nombre,
+    })
   },
 }

@@ -48,8 +48,8 @@ class AdminController extends Controller
      * Devuelve los tres archivos en base64: llave privada, llave pública y certificado.
      * Regenerar invalida todos los certificados de usuario emitidos antes.
      *
-     * @bodyParam nombre string required Nombre del administrador. Example: Juan Pérez
-     * @bodyParam organizacion string required Organización. Example: ACME
+     * @bodyParam nombre string required Nombre del administrador (máx. 64). Example: Juan Pérez
+     * @bodyParam organizacion string required Organización (máx. 64). Example: ACME
      * @bodyParam correo string required Correo electrónico. Example: admin@acme.com
      *
      * @response {
@@ -70,12 +70,14 @@ class AdminController extends Controller
     public function generarCertificado(Request $request, CertificadoAdminService $servicio): JsonResponse
     {
         $validado = $request->validate([
-            'nombre' => ['required', 'string', 'max:255'],
-            'organizacion' => ['required', 'string', 'max:255'],
+            'nombre' => ['required', 'string', 'max:64'],
+            'organizacion' => ['required', 'string', 'max:64'],
             'correo' => ['required', 'email', 'max:255'],
         ], [
             'nombre.required' => 'Escribe el nombre del administrador.',
+            'nombre.max' => 'El nombre no puede tener más de 64 caracteres (límite del estándar de certificados).',
             'organizacion.required' => 'Escribe la organización del administrador.',
+            'organizacion.max' => 'La organización no puede tener más de 64 caracteres (límite del estándar de certificados).',
             'correo.required' => 'Escribe el correo electrónico del administrador.',
             'correo.email' => 'El correo no tiene un formato válido.',
         ]);

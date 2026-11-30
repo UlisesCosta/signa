@@ -9,7 +9,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env (cp .env.example .env)}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env (cp .env.example .env)}
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
@@ -23,6 +23,7 @@ services:
     build:
       context: .
       dockerfile: docker/backend/Dockerfile
+      network: host
     container_name: signa-backend
     restart: unless-stopped
     depends_on:
@@ -46,6 +47,7 @@ services:
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile
+      network: host
     container_name: signa-frontend
     restart: unless-stopped
     depends_on:

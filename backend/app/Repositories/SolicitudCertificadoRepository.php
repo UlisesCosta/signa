@@ -60,4 +60,20 @@ class SolicitudCertificadoRepository
             'certificado_id' => $certificadoId,
         ])->save();
     }
+
+    /**
+     * Caduca el folio: registra que el certificado ya se descargó (T2.2).
+     *
+     * Es un UPDATE condicional (solo si todavía no se descargó), así que dos
+     * descargas simultáneas no pueden ganar las dos.
+     *
+     * @return bool true si esta llamada consumió el folio; false si ya estaba usado.
+     */
+    public function marcarDescargado(SolicitudCertificado $solicitud): bool
+    {
+        return SolicitudCertificado::query()
+            ->whereKey($solicitud->getKey())
+            ->whereNull('descargado_en')
+            ->update(['descargado_en' => now()]) === 1;
+    }
 }

@@ -28,7 +28,8 @@ Route::prefix('admin')->group(function () {
 });
 
 Route::prefix('usuarios')->group(function () {
-    Route::post('certificado', [UsuarioController::class, 'generarCertificado']);
+    Route::post('certificado/solicitud', [UsuarioController::class, 'solicitarCertificado']);
+    Route::get('certificado/descargar', [UsuarioController::class, 'descargarCertificado']);
 });
 
 Route::prefix('solicitudes')->group(function () {

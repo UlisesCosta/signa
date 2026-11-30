@@ -8,10 +8,12 @@ use App\Models\Certificado;
 use App\Models\SolicitudEmpleo;
 use App\Models\Usuario;
 use App\Repositories\AdminRepository;
+use App\Repositories\SolicitudCertificadoRepository;
 use App\Repositories\SolicitudRepository;
 use App\Repositories\UsuarioRepository;
 use App\Services\CertificadoAdminService;
 use App\Services\CertificadoUsuarioService;
+use App\Services\SolicitudCertificadoService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -40,7 +42,7 @@ class SolicitudesIndexTest extends TestCase
     }
 
     /**
-     * @return array{datos: array{puesto: string, experiencia: string}, archivos: array{llave_privada: string, llave_publica: string, certificado: string}, usuario: Usuario, certificado: Certificado}
+     * @return array{datos: array{puesto: string, experiencia: string}, archivos: array{llave_privada: string, llave_publica: string}, usuario: Usuario, certificado: Certificado}
      */
     private function emitirUsuario(array $admin): array
     {
@@ -49,23 +51,34 @@ class SolicitudesIndexTest extends TestCase
             'organizacion' => 'Ing. Industrial',
             'correo' => 'juan@tuxtla.tecnm.mx',
         ];
-        $archivos = app(CertificadoUsuarioService::class)->emitir(
-            $datos,
-            $admin['llave_privada'],
-            $admin['certificado'],
+
+        $solicitud = app(CertificadoUsuarioService::class)->solicitar($datos);
+        $registro = app(SolicitudCertificadoRepository::class)->buscarPorFolio($solicitud['folio']);
+        $this->assertNotNull($registro);
+
+        app(SolicitudCertificadoService::class)->firmar($registro->id, $admin['llave_privada']);
+
+        $descarga = app(CertificadoUsuarioService::class)->descargar(
+            $solicitud['folio'],
+            $datos['nombre'],
+            $datos['correo'],
         );
 
         $usuario = app(UsuarioRepository::class)->buscarPorCorreo($datos['correo']);
         $this->assertNotNull($usuario);
         $certificado = app(UsuarioRepository::class)->obtenerCertificadoUsuarioVigente($usuario->id);
         $this->assertNotNull($certificado);
+        $this->assertSame(
+            $certificado->certificado_pem,
+            base64_decode($descarga['certificado'], true),
+        );
 
         return [
             'datos' => [
                 'puesto' => 'Desarrollador backend',
                 'experiencia' => '3 años',
             ],
-            'archivos' => $archivos,
+            'archivos' => $solicitud['archivos'],
             'usuario' => $usuario,
             'certificado' => $certificado,
         ];

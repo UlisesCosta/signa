@@ -1,5 +1,6 @@
 <template>
   <section class="view">
+    <div class="view-contenido">
     <h1>Estado del certificado</h1>
     <p class="texto-suave">
       Consulta con tu folio y descarga el certificado firmado por el administrador.
@@ -71,12 +72,20 @@
         />
       </div>
     </form>
+    </div>
 
-    <section v-if="certificado" ref="listoRef" class="listo">
-      <h2 class="bloque-titulo">Certificado listo</h2>
-      <p class="texto-suave">Descarga el certificado firmado por el administrador.</p>
-      <BaseButton variante="secundario" texto="Descargar certificado" @click="descargar" />
-    </section>
+    <div ref="panelRef" class="panel-ancla">
+      <PanelEntregables :visible="Boolean(certificado)" titulo="Certificado listo">
+        <div class="panel-item">
+          <code class="panel-dato">usuario_certificado.pem</code>
+          <BaseButton variante="secundario" texto="Descargar" @click="descargar" />
+        </div>
+        <p class="panel-nota">
+          Tu certificado está listo. Descárgalo y verifica que fue firmado por el
+          administrador.
+        </p>
+      </PanelEntregables>
+    </div>
   </section>
 </template>
 
@@ -86,6 +95,7 @@ import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
@@ -111,11 +121,11 @@ const cargando = ref(false)
 const certificado = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 const alertaRef = ref(null)
-const listoRef = ref(null)
+const panelRef = ref(null)
 
 async function mostrarResultado() {
   await nextTick()
-  const destino = certificado.value ? listoRef.value : alertaRef.value
+  const destino = certificado.value ? panelRef.value : alertaRef.value
   destino?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
@@ -147,6 +157,7 @@ async function consultar() {
     certificado.value = respuesta?.archivos?.certificado || ''
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Certificado listo para descargar.'
+    if (certificado.value) descargar()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = traducirError(error)
@@ -163,8 +174,19 @@ function descargar() {
 
 <style scoped>
 .view {
-  max-width: 640px;
+  display: grid;
+  gap: var(--esp-6);
+  max-width: 1180px;
   margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .view {
+    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .form-consulta {
@@ -177,21 +199,7 @@ function descargar() {
   scroll-margin-top: var(--esp-6);
 }
 
-.listo {
-  max-width: 720px;
-  margin-top: var(--esp-6);
-  padding: var(--esp-4);
-  background: var(--color-papel);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-}
-
-.bloque-titulo {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-tinta-suave);
-  margin: 0 0 var(--esp-2);
+.panel-ancla {
+  scroll-margin-top: var(--esp-6);
 }
 </style>

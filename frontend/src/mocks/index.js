@@ -64,12 +64,15 @@ function simularLatencia(datos, ms = 400) {
   })
 }
 
+let adminCertGenerado = false
+
 export const apiMock = {
   async adminEstado() {
-    return simularLatencia({ ok: true, existe: false })
+    return simularLatencia({ ok: true, existe: adminCertGenerado })
   },
 
   async generarCertificadoAdmin(datos) {
+    adminCertGenerado = true
     return simularLatencia({
       ok: true,
       archivos: {

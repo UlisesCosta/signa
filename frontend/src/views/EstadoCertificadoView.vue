@@ -141,7 +141,7 @@ const MENSAJES = {
   CERTIFICADO_NO_DISPONIBLE:
     'Tu solicitud está firmada, pero no se encontró el certificado. Avisa al administrador.',
   CERTIFICADO_NO_VIGENTE:
-    'El administrador regeneró su llave después de firmar tu certificado, así que ese archivo ya no sirve. Tu folio sigue activo: pídele que lo firme de nuevo.',
+    'El administrador regeneró su llave después de firmar tu certificado, así que ese archivo ya no sirve. Solicita un certificado nuevo para obtener uno firmado con la llave vigente.',
 }
 
 function traducirError(error) {

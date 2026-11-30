@@ -128,11 +128,12 @@ class CertificadoUsuarioService
 
         // La firma del certificado sigue siendo matemáticamente válida, pero el
         // ancla de la cadena cambió: un archivo así ya no sirve para firmar.
-        // No se consume el folio, para que el admin pueda firmarlo de nuevo.
+        // No se consume el folio: el usuario puede reusarlo si el admin
+        // vuelve a firmarlo, pero esta rama no ofrece ese re-firmado.
         if (! $certificado->vigente) {
             throw new ApiException(
                 'CERTIFICADO_NO_VIGENTE',
-                'El administrador regeneró su llave después de firmar tu certificado, así que ese certificado ya no sirve. Tu folio sigue activo: pídele al administrador que lo firme de nuevo.',
+                'El administrador regeneró su llave después de firmar tu certificado, así que ese certificado ya no sirve. Solicita un certificado nuevo para obtener uno firmado con la llave vigente.',
                 409,
             );
         }

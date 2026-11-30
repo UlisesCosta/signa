@@ -58,6 +58,22 @@ class SolicitudEmpleoEndpointTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f]{512}$/', $solicitud->firma);
     }
 
+    public function test_accepts_a_payload_without_the_empresa_field(): void
+    {
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
+
+        // El contrato solo exige `datos` decodificable: los campos concretos del
+        // formulario no son una regla del servidor.
+        $response = $this->enviar($usuario['llave_privada'], $usuario['certificado_pem'], [
+            'puesto' => 'Analista',
+            'experiencia' => '2 años',
+        ]);
+
+        $response->assertCreated();
+        $this->assertSame(1, SolicitudEmpleo::query()->count());
+    }
+
     public function test_the_saved_signature_verifies_against_the_attached_certificate(): void
     {
         $admin = $this->generarCertificadoAdmin();

@@ -47,8 +47,6 @@ class SolicitudEmpleoService
      */
     public function registrar(array $datos, string $llavePrivadaPem, string $certificadoPem): SolicitudEmpleo
     {
-        $this->validarDatos($datos);
-
         $certificadoAdmin = $this->admins->obtenerCertificadoAdminVigente();
 
         if ($certificadoAdmin === null) {
@@ -104,22 +102,6 @@ class SolicitudEmpleoService
             'firma' => $firma,
             'certificado_id' => $certificado->id,
         ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $datos
-     *
-     * @throws ApiException VALIDACION
-     */
-    private function validarDatos(array $datos): void
-    {
-        foreach (['puesto', 'empresa'] as $campo) {
-            $valor = $datos[$campo] ?? null;
-
-            if (! is_string($valor) || trim($valor) === '') {
-                throw new ApiException('VALIDACION', 'Completa el puesto y la empresa antes de firmar la solicitud.');
-            }
-        }
     }
 
     /**

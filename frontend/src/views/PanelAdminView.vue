@@ -7,7 +7,6 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
-import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import PanelEntregables from '@/components/PanelEntregables.vue'
 import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
@@ -165,7 +164,6 @@ onBeforeUnmount(limpiarArchivos)
       Gestiona el certificado autofirmado del administrador, raíz de la cadena de confianza.
     </p>
 
-    <BannerLlaveEfimera />
 
     <div v-if="alerta" class="admin-alerta">
       <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" cerrable @cerrar="alerta = null" />

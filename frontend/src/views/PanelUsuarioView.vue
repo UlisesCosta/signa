@@ -7,7 +7,6 @@
       folio descargas después el certificado firmado por el administrador.
     </p>
 
-    <BannerLlaveEfimera />
 
     <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
 
@@ -122,7 +121,6 @@ import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
-import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -147,7 +145,8 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
     ],
     correo: [
       { validar: (v) => v.length > 0, mensaje: 'El correo es obligatorio' },
-      { validar: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), mensaje: 'Usa el formato nombre@dominio.com' },
+      { validar: (v) => /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]+[A-Za-z0-9_+\-]?)@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v), mensaje: 'Usa el formato nombre@dominio.com' },
+      { validar: (v) => v.length <= 255, mensaje: 'El correo no puede tener más de 255 caracteres' },
     ],
   },
 )

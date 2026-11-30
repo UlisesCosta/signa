@@ -6,7 +6,6 @@
       Completa el formulario, adjunta tu llave privada y tu certificado, y firma la solicitud.
     </p>
 
-    <BannerLlaveEfimera />
 
     <form novalidate @submit.prevent="alEnviar(enviar)">
       <h2 class="bloque-titulo">Datos de la solicitud</h2>
@@ -115,7 +114,6 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
-import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
 import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'

@@ -5,9 +5,7 @@
       <path d="M9 12l2 2 4-4" />
     </svg>
     <p class="banner-texto">
-      <slot>
-        Descarga y guarda tu llave privada: no podrás volver a descargarla.
-      </slot>
+      <slot />
     </p>
   </div>
 </template>

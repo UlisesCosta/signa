@@ -45,7 +45,6 @@ class UsuarioRepository
         return Certificado::query()
             ->where('tipo', Certificado::TIPO_USUARIO)
             ->where('huella', $huella)
-            ->where('vigente', true)
             ->latest('id')
             ->first();
     }

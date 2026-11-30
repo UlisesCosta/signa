@@ -9,6 +9,7 @@ use App\Firma\TextoCanonico;
 use App\Models\SolicitudEmpleo;
 use App\Repositories\SolicitudRepository;
 use App\Repositories\UsuarioRepository;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -18,8 +19,9 @@ use Throwable;
  * certificado. La llave privada solo vive en memoria durante la operación y se
  * descarta; nunca se persiste.
  *
- * El resultado de las verificaciones no se expone al usuario: la respuesta es
- * siempre neutra. El detalle queda reservado al administrador (GET /api/solicitudes).
+ * La solicitud se guarda aunque la verificación resulte inválida (llave que no
+ * coincide, certificado no vigente): el detalle lo revisa únicamente el
+ * administrador. Al usuario se le responde siempre de forma neutra.
  */
 class SolicitudEmpleoService
 {
@@ -29,10 +31,12 @@ class SolicitudEmpleoService
     ) {}
 
     /**
-     * Registra una solicitud de empleo: valida la llave contra el certificado,
-     * firma los datos y guarda la evidencia (datos, firma y certificado).
+     * Registra una solicitud de empleo: firma los datos y guarda la evidencia
+     * (datos, firma y certificado).
      *
-     * Cualquier fallo se traduce a un error genérico, sin revelar la causa.
+     * Solo se rechaza cuando el archivo no es procesable (llave/certificado
+     * ilegible) o el certificado es desconocido. Cualquier fallo se traduce a un
+     * error genérico, sin revelar la causa.
      *
      * @param  array<string, mixed>  $datos
      *
@@ -41,13 +45,13 @@ class SolicitudEmpleoService
     public function registrar(array $datos, string $llavePrivadaPem, string $certificadoPem): SolicitudEmpleo
     {
         try {
-            $firma = $this->firmar($llavePrivadaPem, $certificadoPem, $datos);
+            $firma = $this->firmar($llavePrivadaPem, $datos);
 
-            $certificado = $this->usuarios->buscarCertificadoPorHuella(
-                FirmaElectronica::huellaDe($certificadoPem),
-            );
+            $huella = FirmaElectronica::huellaDe($certificadoPem);
+            $certificado = $this->usuarios->buscarCertificadoPorHuella($huella);
 
             if ($certificado === null) {
+                Log::warning('Solicitud de empleo no procesable: certificado desconocido.', ['huella' => $huella]);
                 throw $this->errorGenerico();
             }
 
@@ -60,30 +64,27 @@ class SolicitudEmpleoService
             ]);
         } catch (ApiException $e) {
             throw $e;
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning('Solicitud de empleo no procesable.', ['error' => $e->getMessage()]);
             throw $this->errorGenerico();
         }
     }
 
     /**
-     * Valida la llave contra el certificado y firma los datos (SHA-512, hex).
-     * La llave privada solo vive en memoria durante la operación.
+     * Firma los datos de la solicitud con la llave privada (SHA-512, hex).
+     * Usa TextoCanonico, la misma serialización que la revisión (SolicitudService),
+     * para que la firma sea verificable. La llave solo vive en memoria.
      *
      * @param  array<string, mixed>  $datos
      *
-     * @throws ApiException ERROR_SOLICITUD
+     * @throws \JsonException Si los datos no se pueden serializar.
      */
-    private function firmar(string $llavePrivadaPem, string $certificadoPem, array $datos): string
+    private function firmar(string $llavePrivadaPem, array $datos): string
     {
         $firmante = new FirmaElectronicaUser;
         $firmante->setLlavePrivada($llavePrivadaPem);
-        $firmante->setCertificado($certificadoPem);
 
         try {
-            if (! $firmante->llaveCoincideConCertificado()) {
-                throw $this->errorGenerico();
-            }
-
             return $firmante->firmar(TextoCanonico::serializar($datos));
         } finally {
             $firmante->setLlavePrivada(null);

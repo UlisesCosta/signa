@@ -121,7 +121,7 @@ class SolicitudEmpleoEndpointTest extends TestCase
         $this->assertTrue($verificador->verificar(TextoCanonico::serializar($datos), $solicitud->firma));
     }
 
-    public function test_devuelve_error_neutro_cuando_la_llave_no_coincide(): void
+    public function test_guarda_y_el_admin_ve_firma_invalida_cuando_la_llave_no_coincide(): void
     {
         $admin = $this->generarAdmin();
         $titular = $this->emitirUsuario($admin, [
@@ -135,19 +135,24 @@ class SolicitudEmpleoEndpointTest extends TestCase
             'correo' => 'ana@tuxtla.tecnm.mx',
         ]);
 
-        $response = $this->post('/api/solicitudes', [
+        $this->post('/api/solicitudes', [
             'datos' => json_encode(['puesto' => 'Desarrollador backend', 'experiencia' => '3 años']),
             'llave_privada' => UploadedFile::fake()->createWithContent('llave.pem', $otro['llave_privada']),
             'certificado' => UploadedFile::fake()->createWithContent('certificado.pem', $titular['certificado']->certificado_pem),
+        ])->assertStatus(201);
+
+        $this->assertDatabaseHas('solicitud_empleo', [
+            'usuario_id' => $titular['usuario']->id,
+            'certificado_id' => $titular['certificado']->id,
         ]);
 
-        $response->assertStatus(400)
-            ->assertJsonPath('ok', false)
-            ->assertJsonPath('codigo', 'ERROR_SOLICITUD')
-            ->assertJsonPath('mensaje', 'No fue posible enviar la solicitud. Inténtalo nuevamente.');
+        $this->getJson('/api/solicitudes')
+            ->assertOk()
+            ->assertJsonPath('solicitudes.0.firma_valida', false)
+            ->assertJsonPath('solicitudes.0.cadena_valida', true);
     }
 
-    public function test_devuelve_error_neutro_cuando_el_certificado_no_fue_emitido(): void
+    public function test_devuelve_error_neutro_cuando_el_certificado_es_desconocido(): void
     {
         $admin = $this->generarAdmin();
         $noGuardado = $this->emitirCertificadoNoGuardado($admin, [

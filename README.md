@@ -18,7 +18,7 @@ Sistema web de firma digital interno (proyecto final de Sistemas Operativos, Tem
    - **Firma (admin):** el admin ve las solicitudes pendientes, carga **su llave privada** (temporal, nunca se guarda) y firma el CSR.
    - **Descarga (usuario):** el usuario ingresa su folio (+ nombre/correo) y descarga su certificado firmado; el folio se caduca tras la descarga (no se puede volver a usar).
 
-3. **Solicitud de empleo:** el usuario llena el formulario, sube su llave privada y su certificado; el sistema firma la solicitud y guarda datos, firma y certificado.
+3. **Solicitud de empleo:** el usuario llena el formulario, sube su llave privada y su certificado; el sistema comprueba que el certificado sea legible, que lo haya emitido el administrador vigente y que la llave corresponda a ese certificado, firma la solicitud y guarda datos, firma y certificado. Si el certificado quedó invalidado por una rotación de llave, el envío se rechaza con `CERTIFICADO_NO_VIGENTE` y el usuario debe renovar su certificado.
 
 4. **Revisión:** el administrador ve las solicitudes y, por cada una, las dos verificaciones por separado (firma válida y cadena de confianza).
 
@@ -253,7 +253,7 @@ Todo el criptosistema usa estos valores:
 | `GET /api/usuarios/certificado/descargar` | Recibe folio + nombre/correo y devuelve el certificado firmado; **caduca el folio** tras la descarga |
 | `GET /api/admin/solicitudes-certificado` | Lista solicitudes de certificado pendientes |
 | `POST /api/admin/solicitudes-certificado/{id}/firmar` | El admin firma el CSR con su llave privada (cargada temporalmente, nunca se guarda) |
-| `POST /api/solicitudes` | Recibe datos, llave privada (archivo) y certificado (archivo); firma y guarda |
+| `POST /api/solicitudes` | Recibe datos, llave privada (archivo) y certificado (archivo); valida la cadena de confianza, firma y guarda |
 | `GET /api/solicitudes` | Lista solicitudes con sus dos verificaciones |
 
 - Los 3 archivos se devuelven en JSON con el contenido en base64 y el frontend dispara las tres descargas.
@@ -261,6 +261,22 @@ Todo el criptosistema usa estos valores:
 - La llave privada del admin (al emitir un certificado de usuario) y la llave privada del usuario (al firmar una solicitud) viajan como archivo, se usan en memoria y se descartan: nunca se guardan ni se escriben a disco.
 - Con `fetch`: no fijar `Content-Type` a mano en `FormData`, y revisar `response.ok` porque `fetch` no lanza error en 4xx/5xx.
 - Documentación interactiva: http://localhost:8000/docs/api (con el backend corriendo).
+
+### Códigos de error de los flujos de certificado
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `SIN_CERT_ADMIN` | 400 | No existe un certificado de administrador vigente |
+| `ERROR_CRIPTO` | 500 | OpenSSL falló al generar llaves, firmar o verificar |
+| `LLAVE_ADMIN_INVALIDA` | 422 | La llave privada del admin no corresponde a su certificado |
+| `FOLIO_INVALIDO` | 404 | El folio no existe o el nombre/correo no coinciden |
+| `FOLIO_CADUCADO` | 410 | El folio ya se usó para descargar el certificado |
+| `SOLICITUD_PENDIENTE` | 409 | El folio todavía no fue firmado por el admin |
+| `CERTIFICADO_INVALIDO` | 400 | El archivo del certificado no se pudo leer |
+| `CERTIFICADO_NO_EMITIDO_POR_ADMIN` | 422 | Ese certificado no lo emitió este sistema |
+| `CERTIFICADO_NO_VIGENTE` | 422 | El certificado se emitió con una llave de admin ya rotada (o el usuario regeneró la suya) |
+| `LLAVE_INVALIDA` | 422 | La llave privada subida no corresponde al certificado adjunto |
+| `VALIDACION` | 400 / 422 | Faltan datos o archivos, o el JSON de `datos` no decodifica |
 
 ## Base de datos (mínimo)
 
@@ -272,7 +288,7 @@ Todo el criptosistema usa estos valores:
 
 Ninguna tabla guarda llaves privadas: solo certificados (PEM) y llaves públicas, que son información pública. La llave privada existe únicamente en memoria durante la operación que la usa, y se descarta al terminar.
 
-Regenerar el certificado de administrador marca el anterior como no vigente: las solicitudes viejas deben mostrar que su certificado ya no fue emitido por el administrador vigente.
+Regenerar el certificado de administrador marca el anterior como no vigente **y además invalida todos los certificados de usuario emitidos**: toda la cadena de confianza depende de esa llave. Las solicitudes guardadas antes de la rotación se conservan y la revisión las muestra con `cadena_valida: false`; un usuario cuyo certificado quedó invalidado ya no puede firmar una solicitud nueva hasta que el admin le firme otro (`CERTIFICADO_NO_VIGENTE`).
 
 Documentación del esquema y del flujo: [`database/diagrama-eer.md`](database/diagrama-eer.md) (modelo EER) y [`database/flujo-bd.md`](database/flujo-bd.md) (flujo, tablas y ejemplo completo).
 

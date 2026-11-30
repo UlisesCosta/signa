@@ -101,13 +101,28 @@ erDiagram
 ## Rotación de llaves del administrador
 
 Regenerar las llaves y el certificado del admin **invalida toda la cadena de
-confianza** (ver la guía PKI). No hace falta marcar uno por uno los
-certificados de usuario: la invalidación es automática y criptográfica.
+confianza** (ver la guía PKI). La invalidación tiene dos capas: la comparación
+criptográfica falla contra la llave nueva, y además el sistema marca los
+certificados de usuario como no vigentes para que ningún flujo los acepte.
 
 1. La verificación de cadena compara siempre contra el certificado **vigente**
    del admin (`openssl_x509_verify`).
 2. Al rotar, la llave pública nueva es distinta; los certificados de usuario
    firmados con la llave anterior ya no verifican contra la nueva.
-3. `vigente = 0` en el certificado viejo del admin solo registra cuál es el ancla
-   de confianza actual. La invalidación de los usuarios la produce el
-   criptosistema, no un `UPDATE` masivo.
+3. `vigente = 0` en el certificado viejo del admin registra cuál es el ancla de
+   confianza actual.
+
+Son **dos capas distintas**, y conviene no confundirlas:
+
+- **Criptografía:** una firma vieja sigue siendo matemáticamente válida para
+  siempre; rotar la llave del admin no la rompe. Lo que falla es la comparación
+  contra el ancla **actual**.
+- **Estado:** que el ancla actual sea otra es un hecho administrativo, no
+  criptográfico. El equivalente a una lista de revocación (CRL) en este proyecto
+  es la columna `certificado.vigente`. Al rotar, `CertificadoAdminService`
+  marca el certificado anterior del admin y **todos** los certificados de
+  usuario vigentes (`UsuarioRepository::marcarCertificadosUsuarioNoVigentes`),
+  porque toda la cadena depende de esa llave.
+
+Por eso el chequeo criptográfico se complementa con el flag: la descarga de un
+folio y la firma de una solicitud de empleo consultan ambos.

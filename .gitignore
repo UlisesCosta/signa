@@ -7,6 +7,11 @@
 # ----- Agente / caché local (no es parte del proyecto) -----
 .atl/
 
+# ----- Material interno y del docente: nunca se publica -----
+odd/
+info/
+*.pdf
+
 # ----- Entorno -----
 .env
 .env.*

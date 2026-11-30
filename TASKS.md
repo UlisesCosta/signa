@@ -170,16 +170,16 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 > su llave privada) y, en otra sección, descarga el certificado firmado con ese
 > folio + nombre/correo.
 
-- [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12
-- [ ] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12
-- [ ] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12
-- [ ] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**)
+- [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12 · Reutiliza: el formulario y la validación de esta tarea se usan tal cual en T5.2.2
+- [x] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12 · Verificado con mocks
+- [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario)
+- [ ] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**) · Nota: mientras tanto se trabaja con mocks
 
 ### 5.3 Solicitud de empleo · Alexis
 - [x] **T5.3.1** Formulario sencillo de solicitud de empleo · `LIBRE` · Depende de: T0.12
 - [x] **T5.3.2** Carga de la llave privada y del certificado · `LIBRE` · Depende de: T0.12
 - [x] **T5.3.3** Indicador de progreso y confirmación de envío · `LIBRE` · Depende de: T0.11
-- [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.2 y T4.3 (suyas); T4.1 ya está
+- [ ] **T5.3.4** Integrar con la API real · `BLOQUEADA` · Depende de: T4.1 a T4.3 (suyas, que a su vez esperan a **Adrik** y **Ulises**) · Nota: el cuello son T4.2/T4.3, no la UI
 
 ### 5.4 Revisión de solicitudes · Rafa
 - [ ] **T5.4.1** Tabla con el listado de solicitudes · `LIBRE` (con mocks) · Depende de: T0.12
@@ -199,7 +199,7 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 
 Depende de: secciones 1 a 6 terminadas.
 
-- [ ] **T7.1** Cada frontend se conecta a su ruta real (quitar mocks) · Depende de: T5.x.5
+- [ ] **T7.1** Cada frontend se conecta a su ruta real (quitar mocks) · Depende de: T5.1.5, T5.1.6, T5.2.4, T5.3.4 y T5.4.4
 - [ ] **T7.2** Flujo completo por folio: usuario solicita (folio) → admin firma → usuario descarga el cert → firma solicitud → revisión con ambas verificaciones en verde
 - [ ] **T7.3** Firmar una solicitud de certificado sin certificado de admin: falla con mensaje claro
 - [ ] **T7.4** Regenerar certificado de admin: las solicitudes viejas muestran certificado no emitido por el administrador

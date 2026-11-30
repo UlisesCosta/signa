@@ -1,16 +1,13 @@
 <script setup>
-import { ref, computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, onBeforeUnmount } from 'vue'
 import { api } from '@/services/api'
-import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargarArchivo'
+import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargas'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
-import BaseSpinner from '@/components/BaseSpinner.vue'
-import BaseBadge from '@/components/BaseBadge.vue'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
-import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
 // Parámetros fijos del criptosistema (README): se muestran solo como información
 const PARAMETROS_FIJOS = [
@@ -56,17 +53,10 @@ const reglas = {
 
 const { datos: form, errorVisible, marcarTocado, alEnviar } = useFormularioValidado(valoresIniciales(), reglas)
 
-const estado = ref(null)
-const cargandoEstado = ref(false)
-const errorEstado = ref(null)
 const procesando = ref(false)
 const alerta = ref(null)
-const mostrarModal = ref(false)
 // Solo en memoria mientras la vista está montada; nunca en localStorage/sessionStorage/IndexedDB
 const archivosPendientes = shallowRef([])
-
-const existeCertificado = computed(() => estado.value?.existe === true)
-const bloqueado = computed(() => procesando.value || cargandoEstado.value || !!errorEstado.value)
 
 function normalizarError(err, mensajePorDefecto) {
   if (err?.codigo) {
@@ -75,30 +65,6 @@ function normalizarError(err, mensajePorDefecto) {
   // fetch lanza TypeError solo cuando no hay conexión con el servidor
   if (err instanceof TypeError) return { codigo: 'ERROR_RED', mensaje: MENSAJES_CODIGO.ERROR_RED }
   return { codigo: 'ERROR_INESPERADO', mensaje: mensajePorDefecto }
-}
-
-function formatearFecha(iso) {
-  if (!iso) return '—'
-  const fecha = new Date(iso)
-  return Number.isNaN(fecha.getTime()) ? iso : fecha.toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })
-}
-
-async function cargarEstado() {
-  cargandoEstado.value = true
-  errorEstado.value = null
-  try {
-    const data = await api.adminEstado()
-    estado.value = {
-      existe: Boolean(data.existe),
-      administrador: data.administrador ?? null,
-      huella: data.huella ?? null,
-      fecha: data.fecha ?? null
-    }
-  } catch (err) {
-    errorEstado.value = normalizarError(err, 'No fue posible consultar el estado del certificado de administrador.')
-  } finally {
-    cargandoEstado.value = false
-  }
 }
 
 function construirPayload() {
@@ -111,18 +77,10 @@ function construirPayload() {
 
 function alEnviarFormulario() {
   alerta.value = null
-  alEnviar(() => {
-    if (existeCertificado.value) mostrarModal.value = true
-    else ejecutarGeneracion(false)
-  })
+  alEnviar(() => ejecutarGeneracion())
 }
 
-function confirmarRegeneracion() {
-  mostrarModal.value = false
-  ejecutarGeneracion(true)
-}
-
-async function ejecutarGeneracion(regenerar) {
+async function ejecutarGeneracion() {
   procesando.value = true
   alerta.value = null
   limpiarArchivos()
@@ -139,31 +97,22 @@ async function ejecutarGeneracion(regenerar) {
     const { codigo, mensaje } = normalizarError(err, 'Ocurrió un error inesperado al generar el certificado.')
     alerta.value = {
       tipo: 'error',
-      mensaje: `${regenerar ? 'No se pudo regenerar el certificado.' : 'No se pudo generar el certificado.'} ${mensaje}`,
+      mensaje: `No se pudo generar el certificado. ${mensaje}`,
       codigo
     }
     procesando.value = false
-    if (codigo === 'SIN_CERT_ADMIN') cargarEstado()
     return
   }
-
-  cargarEstado()
 
   try {
     await descargarArchivosBase64(archivosPendientes.value)
     alerta.value = {
       tipo: 'exito',
       mensaje: `${data.mensaje ?? 'Certificado de administrador generado.'} Se descargaron los 3 archivos.`,
-      pasos: regenerar
-        ? [
-            'Guarda la nueva llave privada en un lugar seguro y elimina la anterior.',
-            'Los certificados de usuario emitidos antes ya no son válidos: deberán solicitarse de nuevo.',
-            'Usa la nueva llave privada para firmar las solicitudes de certificado pendientes.'
-          ]
-        : [
-            'Guarda la llave privada en un lugar seguro; no se podrá volver a descargar.',
-            'La necesitarás para firmar las solicitudes de certificado de los usuarios.'
-          ]
+      pasos: [
+        'Guarda la llave privada en un lugar seguro; no se podrá volver a descargar.',
+        'La necesitarás para firmar las solicitudes de certificado de los usuarios.'
+      ]
     }
   } catch {
     alerta.value = {
@@ -178,7 +127,7 @@ async function ejecutarGeneracion(regenerar) {
 
 function descargarUno(archivo) {
   try {
-    descargarBase64(archivo.nombre, archivo.contenidoBase64, archivo.mime)
+    descargarBase64(archivo.contenidoBase64, archivo.nombre, archivo.mime)
   } catch {
     alerta.value = { tipo: 'error', mensaje: `No se pudo descargar ${archivo.nombre}.`, codigo: 'ERROR_DESCARGA' }
   }
@@ -192,191 +141,133 @@ function restablecerFormulario() {
   Object.assign(form, valoresIniciales())
 }
 
-onMounted(cargarEstado)
 onBeforeUnmount(limpiarArchivos)
 </script>
 
 <template>
-  <section class="view panel-admin">
-    <header class="panel-admin__encabezado">
-      <h1>Panel de administrador</h1>
-      <p class="texto-suave">Gestión del certificado autofirmado del administrador (raíz de la cadena de confianza).</p>
-    </header>
+  <section class="view">
+    <h1>Panel de administrador</h1>
+    <p class="texto-suave">
+      Gestiona el certificado autofirmado del administrador, raíz de la cadena de confianza.
+    </p>
 
-    <div v-if="alerta" class="panel-admin__alerta">
+    <BannerLlaveEfimera />
+
+    <div v-if="alerta" class="admin-alerta">
       <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" cerrable @cerrar="alerta = null" />
-      <ol v-if="alerta.pasos?.length" class="panel-admin__pasos">
+      <ol v-if="alerta.pasos?.length" class="admin-pasos">
         <li v-for="paso in alerta.pasos" :key="paso">{{ paso }}</li>
       </ol>
-      <p v-if="alerta.codigo" class="panel-admin__codigo">Código: {{ alerta.codigo }}</p>
+      <p v-if="alerta.codigo" class="admin-codigo">Código: {{ alerta.codigo }}</p>
     </div>
 
-    <!-- Estado del certificado -->
-    <article class="tarjeta tarjeta--clave">
-      <div class="tarjeta__cabecera">
-        <h2>Estado del certificado</h2>
-        <BaseButton variante="texto" texto="Actualizar" :disabled="cargandoEstado || procesando" @click="cargarEstado" />
+    <h2>Generar certificado</h2>
+
+    <form class="form-certificado" novalidate @submit.prevent="alEnviarFormulario">
+      <fieldset :disabled="procesando">
+        <BaseField label="Nombre del administrador" requerido :error="errorVisible.nombre">
+          <template #default="{ id, errorId, invalido }">
+            <BaseInput :id="id" v-model="form.nombre" name="nombre" maxlength="64" placeholder="Juan Pérez"
+              :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('nombre')" />
+          </template>
+        </BaseField>
+
+        <BaseField label="Área u organización" requerido ayuda="Va en el certificado como unidad (OU)." :error="errorVisible.organizacion">
+          <template #default="{ id, errorId, helpId, invalido }">
+            <BaseInput :id="id" v-model="form.organizacion" name="organizacion" maxlength="64" placeholder="Ing. en Sistemas"
+              :invalido="invalido" :aria-describedby="`${helpId} ${errorId}`" @blur="marcarTocado('organizacion')" />
+          </template>
+        </BaseField>
+
+        <BaseField label="Correo electrónico" requerido :error="errorVisible.correo">
+          <template #default="{ id, errorId, invalido }">
+            <BaseInput :id="id" v-model="form.correo" name="correo" type="email" maxlength="255" placeholder="admin@tuxtla.tecnm.mx"
+              :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('correo')" />
+          </template>
+        </BaseField>
+      </fieldset>
+
+      <details class="parametros">
+        <summary>Parámetros fijos del certificado</summary>
+        <dl class="detalles">
+          <template v-for="p in PARAMETROS_FIJOS" :key="p.etiqueta">
+            <dt>{{ p.etiqueta }}</dt><dd>{{ p.valor }}</dd>
+          </template>
+        </dl>
+      </details>
+
+      <div class="form-acciones">
+        <BaseButton variante="secundario" texto="Limpiar" :disabled="procesando" @click="restablecerFormulario" />
+        <BaseButton
+          type="submit"
+          texto="Generar certificado"
+          :cargando="procesando"
+          :disabled="procesando"
+        />
       </div>
+    </form>
 
-      <div class="tarjeta__cuerpo">
-        <BaseSpinner v-if="cargandoEstado" activo etiqueta="Consultando estado…" />
-
-        <template v-else-if="errorEstado">
-          <BaseAlert tipo="error" :mensaje="errorEstado.mensaje" />
-          <p class="panel-admin__codigo">Código: {{ errorEstado.codigo }}</p>
-          <BaseButton variante="secundario" texto="Reintentar" @click="cargarEstado" />
-        </template>
-
-        <template v-else-if="estado">
-          <BaseBadge
-            :tipo="existeCertificado ? 'exito' : 'aviso'"
-            :texto="existeCertificado ? 'Certificado de administrador vigente' : 'Aún no existe certificado de administrador'"
-          />
-
-          <dl v-if="existeCertificado" class="detalles">
-            <dt>Nombre (CN)</dt><dd>{{ estado.administrador?.nombre ?? '—' }}</dd>
-            <dt>Área (OU)</dt><dd>{{ estado.administrador?.organizacion ?? '—' }}</dd>
-            <dt>Correo</dt><dd>{{ estado.administrador?.correo ?? '—' }}</dd>
-            <dt>Emisor</dt><dd><BaseBadge tipo="laton" texto="Autofirmado" /></dd>
-            <dt>Huella SHA-512</dt><dd><code class="dato">{{ estado.huella ?? '—' }}</code></dd>
-            <dt>Generado</dt><dd>{{ formatearFecha(estado.fecha) }}</dd>
-          </dl>
-          <p v-else class="texto-suave">
-            Genera el certificado de administrador para poder firmar las solicitudes de certificado de los usuarios.
-          </p>
-        </template>
-      </div>
-    </article>
-
-    <!-- Formulario -->
-    <article class="tarjeta">
-      <div class="tarjeta__cabecera">
-        <h2>{{ existeCertificado ? 'Regenerar certificado' : 'Generar certificado' }}</h2>
-      </div>
-
-      <form class="tarjeta__cuerpo formulario" novalidate @submit.prevent="alEnviarFormulario">
-        <fieldset :disabled="bloqueado">
-          <BaseField class="campo--completo" label="Nombre del administrador" requerido :error="errorVisible.nombre">
-            <template #default="{ id, errorId, invalido }">
-              <BaseInput :id="id" v-model="form.nombre" name="nombre" maxlength="64" placeholder="Juan Pérez"
-                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('nombre')" />
-            </template>
-          </BaseField>
-
-          <BaseField label="Área u organización" requerido ayuda="Va en el certificado como unidad (OU)." :error="errorVisible.organizacion">
-            <template #default="{ id, errorId, helpId, invalido }">
-              <BaseInput :id="id" v-model="form.organizacion" name="organizacion" maxlength="64" placeholder="Ing. en Sistemas"
-                :invalido="invalido" :aria-describedby="`${helpId} ${errorId}`" @blur="marcarTocado('organizacion')" />
-            </template>
-          </BaseField>
-
-          <BaseField label="Correo electrónico" requerido :error="errorVisible.correo">
-            <template #default="{ id, errorId, invalido }">
-              <BaseInput :id="id" v-model="form.correo" name="correo" type="email" maxlength="255" placeholder="admin@tuxtla.tecnm.mx"
-                :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('correo')" />
-            </template>
-          </BaseField>
-        </fieldset>
-
-        <details class="parametros">
-          <summary>Parámetros fijos del certificado</summary>
-          <dl class="detalles">
-            <template v-for="p in PARAMETROS_FIJOS" :key="p.etiqueta">
-              <dt>{{ p.etiqueta }}</dt><dd>{{ p.valor }}</dd>
-            </template>
-          </dl>
-        </details>
-
-        <div class="formulario__acciones">
-          <BaseButton variante="secundario" texto="Limpiar" :disabled="procesando" @click="restablecerFormulario" />
-          <BaseButton
-            type="submit"
-            :variante="existeCertificado ? 'peligro' : 'primario'"
-            :texto="existeCertificado ? 'Regenerar certificado' : 'Generar certificado'"
-            :cargando="procesando"
-            :disabled="bloqueado"
-          />
-        </div>
-      </form>
-    </article>
-
-    <!-- Descargas pendientes (solo memoria) -->
-    <article v-if="archivosPendientes.length" class="tarjeta">
-      <div class="tarjeta__cabecera">
-        <h2>Archivos generados</h2>
-      </div>
-      <div class="tarjeta__cuerpo">
-        <BannerLlaveEfimera>
-          La llave privada solo existe en esta pestaña: guárdala ahora. El servidor no la conserva y se descarta al salir.
-        </BannerLlaveEfimera>
-        <ul class="descargas">
-          <li v-for="archivo in archivosPendientes" :key="archivo.nombre">
-            <code class="dato">{{ archivo.nombre }}</code>
-            <BaseButton variante="secundario" texto="Descargar" @click="descargarUno(archivo)" />
-          </li>
-        </ul>
-        <BaseButton variante="texto" texto="Ya los guardé, descartar de memoria" @click="limpiarArchivos" />
-      </div>
-    </article>
-
-    <ModalAdvertencia
-      :abierto="mostrarModal"
-      titulo="Regenerar certificado de administrador"
-      texto-confirmar="Sí, regenerar"
-      texto-cancelar="Cancelar"
-      @cancelar="mostrarModal = false"
-      @confirmar="confirmarRegeneracion"
-    >
-      <p>Ya existe un certificado de administrador. Al regenerarlo:</p>
-      <ul>
-        <li>Se crean <strong>nuevas llaves</strong> y la llave privada actual deja de servir.</li>
-        <li>El certificado actual queda <strong>no vigente</strong>: todos los certificados de usuario emitidos con él dejan de pasar la verificación de cadena.</li>
-        <li>Las solicitudes de empleo ya firmadas mostrarán que su certificado no fue emitido por el administrador vigente.</li>
+    <template v-if="archivosPendientes.length">
+      <h2>Archivos generados</h2>
+      <BannerLlaveEfimera>
+        La llave privada solo existe en esta pestaña: guárdala ahora. El servidor no la conserva y se descarta al salir.
+      </BannerLlaveEfimera>
+      <ul class="descargas">
+        <li v-for="archivo in archivosPendientes" :key="archivo.nombre">
+          <code class="dato">{{ archivo.nombre }}</code>
+          <BaseButton variante="secundario" texto="Descargar" @click="descargarUno(archivo)" />
+        </li>
       </ul>
-      <p><strong>Después deberás:</strong> resguardar la nueva llave privada y firmar de nuevo los certificados de los usuarios.</p>
-    </ModalAdvertencia>
+      <BaseButton variante="texto" texto="Ya los guardé, descartar de memoria" @click="limpiarArchivos" />
+    </template>
   </section>
 </template>
 
 <style scoped>
-.panel-admin {
-  max-width: 720px;
-  margin: var(--esp-6) auto;
-  padding: var(--esp-6);
+.form-certificado fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.admin-alerta {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-5);
+  gap: var(--esp-2);
 }
-.panel-admin__encabezado h1 { margin: 0 0 var(--esp-1); font-size: 24px; font-weight: 600; color: var(--color-tinta); }
-.panel-admin__encabezado p { margin: 0; }
-.texto-suave { color: var(--color-tinta-suave); }
 
-.panel-admin__pasos { margin: var(--esp-2) 0 0; padding-left: var(--esp-5); color: var(--color-tinta); font-size: 14px; }
-.panel-admin__codigo { margin: var(--esp-1) 0 0; font-family: var(--fuente-datos); font-size: 13px; color: var(--color-tinta-suave); }
-
-.tarjeta {
-  background: var(--color-carta);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-1);
-  overflow: hidden;
+.admin-pasos {
+  margin: 0;
+  padding-left: var(--esp-5);
+  color: var(--color-tinta);
+  font-size: 14px;
 }
-.tarjeta--clave { border-top: 3px solid var(--color-laton); }
-.tarjeta__cabecera {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--esp-3);
-  padding: var(--esp-3) var(--esp-5);
-  background: var(--color-papel);
-  border-bottom: 1px solid var(--color-borde);
-}
-.tarjeta__cabecera h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--color-tinta); }
-.tarjeta__cuerpo { padding: var(--esp-5); display: flex; flex-direction: column; gap: var(--esp-4); }
 
-.detalles { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-2) var(--esp-4); margin: 0; }
-.detalles dt { font-size: 13px; font-weight: 600; color: var(--color-tinta-suave); }
-.detalles dd { margin: 0; color: var(--color-tinta); word-break: break-all; }
+.admin-codigo {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-size: 13px;
+  color: var(--color-tinta-suave);
+}
+
+.detalles {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--esp-2) var(--esp-4);
+  margin: var(--esp-2) 0 0;
+}
+
+.detalles dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-tinta-suave);
+}
+
+.detalles dd {
+  margin: 0;
+  color: var(--color-tinta);
+  word-break: break-all;
+}
 
 .dato {
   font-family: var(--fuente-datos);
@@ -387,34 +278,42 @@ onBeforeUnmount(limpiarArchivos)
   word-break: break-all;
 }
 
-.formulario fieldset {
-  border: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--esp-4);
-}
-.campo--completo { grid-column: 1 / -1; }
-
 .parametros {
+  margin: var(--esp-4) 0 0;
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-sm);
   padding: var(--esp-3) var(--esp-4);
   background: var(--color-papel);
 }
-.parametros summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--color-tinta-suave); }
-.parametros .detalles { margin-top: var(--esp-3); }
 
-.formulario__acciones {
+.parametros summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta-suave);
+}
+
+.parametros .detalles {
+  margin-top: var(--esp-3);
+}
+
+.form-acciones {
   display: flex;
   justify-content: flex-end;
   gap: var(--esp-3);
+  margin-top: var(--esp-4);
   padding-top: var(--esp-4);
   border-top: 1px solid var(--color-borde);
 }
 
-.descargas { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-2); }
+.descargas {
+  list-style: none;
+  padding: 0;
+  margin: var(--esp-3) 0;
+  display: grid;
+  gap: var(--esp-2);
+}
+
 .descargas li {
   display: flex;
   justify-content: space-between;
@@ -426,8 +325,8 @@ onBeforeUnmount(limpiarArchivos)
 }
 
 @media (max-width: 640px) {
-  .panel-admin { margin: var(--esp-4); padding: var(--esp-4); }
-  .formulario fieldset { grid-template-columns: 1fr; }
-  .detalles { grid-template-columns: 1fr; }
+  .detalles {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

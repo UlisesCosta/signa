@@ -96,6 +96,22 @@ const apiReal = {
   listarSolicitudes() {
     return request('/solicitudes')
   },
+
+  /** GET /api/admin/solicitudes-certificado */
+  listarSolicitudesCertificado() {
+    return request('/admin/solicitudes-certificado')
+  },
+
+  /**
+   * POST /api/admin/solicitudes-certificado/{id}/firmar
+   * Recibe FormData con la llave privada del admin (no se guarda).
+   */
+  firmarSolicitudCertificado(id, formData) {
+    return request(`/admin/solicitudes-certificado/${id}/firmar`, {
+      method: 'POST',
+      body: formData,
+    })
+  },
 }
 
 export const api = USAR_MOCKS ? apiMock : apiReal

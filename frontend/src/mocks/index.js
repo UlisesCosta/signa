@@ -37,6 +37,26 @@ export const solicitudesMock = [
   },
 ]
 
+/** Solicitudes de certificado pendientes de firma (panel admin, T5.1.6). */
+let solicitudesCertificadoMock = [
+  {
+    id: 1,
+    nombre: 'María López',
+    organizacion: 'Ing. en Sistemas',
+    correo: 'maria@empresa.com',
+    estado: 'pendiente',
+    fecha: '2026-11-27T09:30:00',
+  },
+  {
+    id: 2,
+    nombre: 'Juan Pérez',
+    organizacion: 'Diseño UX',
+    correo: 'juan@empresa.com',
+    estado: 'pendiente',
+    fecha: '2026-11-27T10:15:00',
+  },
+]
+
 /** Retorna datos simulados tras una pequeña latencia. */
 function simularLatencia(datos, ms = 400) {
   return new Promise((resolver) => {
@@ -116,5 +136,21 @@ export const apiMock = {
 
   async listarSolicitudes() {
     return simularLatencia({ ok: true, solicitudes: solicitudesMock })
+  },
+
+  async listarSolicitudesCertificado() {
+    return simularLatencia({ ok: true, solicitudes: [...solicitudesCertificadoMock] })
+  },
+
+  async firmarSolicitudCertificado(id) {
+    const solicitud = solicitudesCertificadoMock.find((s) => s.id === id)
+    solicitudesCertificadoMock = solicitudesCertificadoMock.filter((s) => s.id !== id)
+    return simularLatencia({
+      ok: true,
+      folio: `SIG-${id}`,
+      certificado_id: id,
+      mensaje: 'Certificado firmado correctamente (mock).',
+      nombre: solicitud?.nombre,
+    })
   },
 }

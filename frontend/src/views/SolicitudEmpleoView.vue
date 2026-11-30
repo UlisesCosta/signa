@@ -7,8 +7,6 @@
 
     <BannerLlaveEfimera />
 
-    <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
-
     <form novalidate @submit.prevent="alEnviar(enviar)">
       <h2 class="bloque-titulo">Datos de la solicitud</h2>
 
@@ -90,12 +88,21 @@
         :cargando="cargando"
         texto="Firmar y enviar"
       />
+
+      <div ref="alertaRef" class="alerta-ancla">
+        <BaseAlert
+          :mensaje="alerta.mensaje"
+          :tipo="alerta.tipo"
+          cerrable
+          @cerrar="alerta.mensaje = ''"
+        />
+      </div>
     </form>
   </section>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
@@ -121,6 +128,12 @@ const llavePrivada = ref(null)
 const certificado = ref(null)
 const cargando = ref(false)
 const alerta = reactive({ mensaje: '', tipo: 'info' })
+const alertaRef = ref(null)
+
+async function mostrarAlerta() {
+  await nextTick()
+  alertaRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 const credencialesListas = computed(() => Boolean(llavePrivada.value && certificado.value))
 
@@ -146,9 +159,11 @@ async function enviar() {
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Solicitud firmada y guardada.'
     limpiar()
+    await mostrarAlerta()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = error?.message || 'Ocurrió un error al enviar la solicitud.'
+    await mostrarAlerta()
   } finally {
     cargando.value = false
   }
@@ -172,5 +187,9 @@ function limpiar() {
   text-transform: uppercase;
   color: var(--color-tinta-suave);
   margin: var(--esp-6) 0 var(--esp-3);
+}
+
+.alerta-ancla {
+  scroll-margin-top: var(--esp-6);
 }
 </style>

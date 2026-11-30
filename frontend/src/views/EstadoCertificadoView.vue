@@ -67,7 +67,10 @@
 
     <section v-if="certificado" class="listo">
       <h2 class="bloque-titulo">Certificado listo</h2>
-      <p class="texto-suave">Descarga el certificado firmado por el administrador.</p>
+      <p class="texto-suave">
+        Se descargó automáticamente como <code>{{ NOMBRE_CERTIFICADO }}</code>. Si tu navegador
+        bloqueó la descarga, usá el botón.
+      </p>
       <BaseButton variante="secundario" texto="Descargar certificado" @click="descargar" />
     </section>
   </section>
@@ -104,6 +107,11 @@ const cargando = ref(false)
 const certificado = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
+// El certificado se entrega en .crt, igual que el del administrador: es el
+// formato que reconocen los sistemas operativos al importar una CA.
+const NOMBRE_CERTIFICADO = 'usuario_certificado.crt'
+const MIME_CERTIFICADO = 'application/x-x509-ca-cert'
+
 const MENSAJES = {
   SOLICITUD_PENDIENTE:
     'Tu certificado sigue pendiente de firma. Vuelve más tarde con el mismo folio.',
@@ -131,7 +139,9 @@ async function consultar() {
     })
     certificado.value = respuesta?.archivos?.certificado || ''
     alerta.tipo = 'exito'
-    alerta.mensaje = respuesta?.mensaje || 'Certificado listo para descargar.'
+    alerta.mensaje =
+      'Certificado descargado. El folio ya no se puede reutilizar: guardá el archivo .crt.'
+    descargar()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = traducirError(error)
@@ -141,7 +151,20 @@ async function consultar() {
 }
 
 function descargar() {
-  descargarBase64(certificado.value, 'usuario_certificado.pem', 'application/x-pem-file')
+  if (!certificado.value) {
+    alerta.tipo = 'aviso'
+    alerta.mensaje =
+      'El certificado ya se descargó y el folio no se puede reutilizar. Si perdiste el archivo, solicitá un certificado nuevo.'
+    return
+  }
+
+  try {
+    descargarBase64(certificado.value, NOMBRE_CERTIFICADO, MIME_CERTIFICADO)
+  } catch {
+    alerta.tipo = 'aviso'
+    alerta.mensaje =
+      'El certificado está listo pero la descarga no se inició. Usá el botón "Descargar certificado".'
+  }
 }
 </script>
 

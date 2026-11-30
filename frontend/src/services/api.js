@@ -61,7 +61,7 @@ const apiReal = {
 
   /**
    * POST /api/usuarios/certificado/solicitud
-   * Devuelve el folio y la llave privada del usuario (se descarta del servidor).
+   * Devuelve el folio y la llave privada del usuario.
    */
   solicitarCertificado(datos) {
     return request('/usuarios/certificado/solicitud', {
@@ -104,7 +104,7 @@ const apiReal = {
 
   /**
    * POST /api/admin/solicitudes-certificado/{id}/firmar
-   * Recibe FormData con la llave privada del admin (no se guarda).
+   * Recibe FormData con la llave privada del admin.
    */
   firmarSolicitudCertificado(id, formData) {
     return request(`/admin/solicitudes-certificado/${id}/firmar`, {

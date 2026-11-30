@@ -149,6 +149,27 @@ async function mostrarResultado() {
 
 const credencialesListas = computed(() => Boolean(llavePrivada.value && certificado.value))
 
+// El backend rechaza el envío cuando el certificado ya no es confiable; el
+// mensaje del servidor es claro, pero acá se agrega el siguiente paso.
+const MENSAJES = {
+  CERTIFICADO_NO_VIGENTE:
+    'Tu certificado ya no es válido porque el administrador regeneró su llave. Solicitá un certificado nuevo con tu folio y volvé a firmar la solicitud.',
+  CERTIFICADO_NO_EMITIDO_POR_ADMIN:
+    'Ese certificado no lo emitió el administrador de este sistema. Descargá el tuyo con tu folio y volvé a intentarlo.',
+  CERTIFICADO_INVALIDO:
+    'No se pudo leer el archivo del certificado. Subilo en formato PEM o CRT.',
+  LLAVE_INVALIDA:
+    'La llave privada no corresponde a ese certificado. Usá la llave que se descargó junto con el certificado.',
+  SIN_CERT_ADMIN:
+    'Todavía no existe un certificado de administrador. Avisá al administrador antes de firmar tu solicitud.',
+}
+
+function traducirError(error) {
+  const codigo = error?.codigo
+  if (codigo && MENSAJES[codigo]) return MENSAJES[codigo]
+  return error?.message || 'Ocurrió un error al enviar la solicitud.'
+}
+
 function datosFormulario() {
   return {
     puesto: datos.puesto,
@@ -174,7 +195,7 @@ async function enviar() {
     await mostrarResultado()
   } catch (error) {
     alerta.tipo = 'error'
-    alerta.mensaje = error?.message || 'Ocurrió un error al enviar la solicitud.'
+    alerta.mensaje = traducirError(error)
     await mostrarResultado()
   } finally {
     cargando.value = false

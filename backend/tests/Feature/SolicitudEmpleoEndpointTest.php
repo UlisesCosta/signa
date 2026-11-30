@@ -2,199 +2,206 @@
 
 namespace Tests\Feature;
 
-use App\Firma\FirmaElectronicaAdmin;
-use App\Firma\FirmaElectronicaUser;
-use App\Firma\TextoCanonico;
 use App\Models\Certificado;
 use App\Models\SolicitudEmpleo;
-use App\Models\Usuario;
-use App\Repositories\AdminRepository;
-use App\Repositories\SolicitudCertificadoRepository;
-use App\Repositories\UsuarioRepository;
-use App\Services\CertificadoAdminService;
-use App\Services\CertificadoUsuarioService;
-use App\Services\SolicitudCertificadoService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\FlujoDeCertificados;
 use Tests\TestCase;
 
+/**
+ * POST /api/solicitudes: el usuario firma su solicitud con su llave privada y
+ * adjunta su certificado; el sistema firma, guarda y verifica la cadena de
+ * confianza contra el certificado de administrador vigente.
+ */
 class SolicitudEmpleoEndpointTest extends TestCase
 {
+    use FlujoDeCertificados;
     use LazilyRefreshDatabase;
 
-    /**
-     * @return array{llave_privada: string, certificado: Certificado}
-     */
-    private function generarAdmin(): array
-    {
-        $archivos = app(CertificadoAdminService::class)->generar([
-            'nombre' => 'María Gómez',
-            'organizacion' => 'Ing. en Sistemas Computacionales',
-            'correo' => 'admin@tuxtla.tecnm.mx',
-        ]);
-        $certificado = app(AdminRepository::class)->obtenerCertificadoAdminVigente();
-        $this->assertNotNull($certificado);
+    private const DATOS = [
+        'puesto' => 'Desarrollador backend',
+        'empresa' => 'ACME',
+        'experiencia' => '3 años',
+    ];
 
-        return [
-            'llave_privada' => base64_decode($archivos['llave_privada'], true),
-            'certificado' => $certificado,
-        ];
+    private function enviar(string $llavePrivadaPem, string $certificadoPem, array $datos = self::DATOS): TestResponse
+    {
+        return $this->post('/api/solicitudes', [
+            'datos' => json_encode($datos, JSON_UNESCAPED_UNICODE),
+            'llave_privada' => UploadedFile::fake()->createWithContent('usuario_llave_privada.key', $llavePrivadaPem),
+            'certificado' => UploadedFile::fake()->createWithContent('usuario_certificado.crt', $certificadoPem),
+        ], ['Accept' => 'application/json']);
     }
 
-    /**
-     * @param  array{llave_privada: string, certificado: Certificado}  $admin
-     * @param  array{nombre: string, organizacion: string, correo: string}  $datos
-     * @return array{llave_privada: string, certificado: Certificado, usuario: Usuario}
-     */
-    private function emitirUsuario(array $admin, array $datos): array
+    public function test_signs_and_saves_the_application_with_a_valid_user_certificate(): void
     {
-        $solicitud = app(CertificadoUsuarioService::class)->solicitar($datos);
-        $registro = app(SolicitudCertificadoRepository::class)->buscarPorFolio($solicitud['folio']);
-        $this->assertNotNull($registro);
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
 
-        app(SolicitudCertificadoService::class)->firmar($registro->id, $admin['llave_privada']);
+        $response = $this->enviar($usuario['llave_privada'], $usuario['certificado_pem']);
 
-        $usuario = app(UsuarioRepository::class)->buscarPorCorreo($datos['correo']);
-        $this->assertNotNull($usuario);
-        $certificado = app(UsuarioRepository::class)->obtenerCertificadoUsuarioVigente($usuario->id);
-        $this->assertNotNull($certificado);
-
-        return [
-            'llave_privada' => base64_decode($solicitud['archivos']['llave_privada'], true),
-            'certificado' => $certificado,
-            'usuario' => $usuario,
-        ];
-    }
-
-    /**
-     * Emite un certificado de usuario firmado por el admin pero NO lo guarda en BD.
-     *
-     * @param  array{llave_privada: string, certificado: Certificado}  $admin
-     * @param  array{nombre: string, organizacion: string, correo: string}  $datos
-     * @return array{llave_privada: string, certificado_pem: string}
-     */
-    private function emitirCertificadoNoGuardado(array $admin, array $datos): array
-    {
-        $usuario = new FirmaElectronicaUser($datos['nombre'], $datos['organizacion'], $datos['correo']);
-        $usuario->generarLlaves();
-
-        $emisor = new FirmaElectronicaAdmin;
-        $emisor->setLlavePrivada($admin['llave_privada']);
-        $emisor->setCertificado($admin['certificado']->certificado_pem);
-
-        return [
-            'llave_privada' => $usuario->getLlavePrivada(),
-            'certificado_pem' => $usuario->generarCertificado($emisor),
-        ];
-    }
-
-    public function test_persiste_y_devuelve_mensaje_neutro_cuando_todo_es_valido(): void
-    {
-        $admin = $this->generarAdmin();
-        $titular = $this->emitirUsuario($admin, [
-            'nombre' => 'Juan Pérez',
-            'organizacion' => 'Ing. Industrial',
-            'correo' => 'juan@tuxtla.tecnm.mx',
-        ]);
-        $datos = ['puesto' => 'Desarrollador backend', 'experiencia' => '3 años'];
-
-        $response = $this->post('/api/solicitudes', [
-            'datos' => json_encode($datos),
-            'llave_privada' => UploadedFile::fake()->createWithContent('llave.pem', $titular['llave_privada']),
-            'certificado' => UploadedFile::fake()->createWithContent('certificado.pem', $titular['certificado']->certificado_pem),
-        ]);
-
-        $response->assertStatus(201)
+        $response->assertCreated()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('mensaje', 'Tu solicitud fue enviada correctamente y está pendiente de revisión.');
+            ->assertJsonPath('mensaje', 'Solicitud firmada y guardada.')
+            ->assertJsonStructure(['ok', 'solicitud' => ['id', 'fecha'], 'mensaje'])
+            ->assertJsonPath('solicitud.fecha', fn (string $fecha): bool => str_contains($fecha, 'T'));
 
-        $this->assertDatabaseHas('solicitud_empleo', [
-            'usuario_id' => $titular['usuario']->id,
-            'certificado_id' => $titular['certificado']->id,
-        ]);
+        $this->assertSame(1, SolicitudEmpleo::query()->count());
 
-        $solicitud = SolicitudEmpleo::query()->first();
-        $this->assertNotNull($solicitud);
-
-        $verificador = new FirmaElectronicaUser;
-        $verificador->setCertificado($titular['certificado']->certificado_pem);
-        $this->assertTrue($verificador->verificar(TextoCanonico::serializar($datos), $solicitud->firma));
+        $solicitud = SolicitudEmpleo::query()->sole();
+        $this->assertSame($response->json('solicitud.id'), $solicitud->id);
+        $this->assertSame($usuario['usuario']->id, $solicitud->usuario_id);
+        $this->assertSame($usuario['certificado']->id, $solicitud->certificado_id);
+        $this->assertSame(self::DATOS, $solicitud->datos);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{512}$/', $solicitud->firma);
     }
 
-    public function test_guarda_y_el_admin_ve_firma_invalida_cuando_la_llave_no_coincide(): void
+    public function test_the_saved_signature_verifies_against_the_attached_certificate(): void
     {
-        $admin = $this->generarAdmin();
-        $titular = $this->emitirUsuario($admin, [
-            'nombre' => 'Juan Pérez',
-            'organizacion' => 'Ing. Industrial',
-            'correo' => 'juan@tuxtla.tecnm.mx',
-        ]);
-        $otro = $this->emitirUsuario($admin, [
-            'nombre' => 'Ana Torres',
-            'organizacion' => 'Ing. de Software',
-            'correo' => 'ana@tuxtla.tecnm.mx',
-        ]);
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
 
-        $this->post('/api/solicitudes', [
-            'datos' => json_encode(['puesto' => 'Desarrollador backend', 'experiencia' => '3 años']),
-            'llave_privada' => UploadedFile::fake()->createWithContent('llave.pem', $otro['llave_privada']),
-            'certificado' => UploadedFile::fake()->createWithContent('certificado.pem', $titular['certificado']->certificado_pem),
-        ])->assertStatus(201);
-
-        $this->assertDatabaseHas('solicitud_empleo', [
-            'usuario_id' => $titular['usuario']->id,
-            'certificado_id' => $titular['certificado']->id,
-        ]);
+        $this->enviar($usuario['llave_privada'], $usuario['certificado_pem'])->assertCreated();
 
         $this->getJson('/api/solicitudes')
             ->assertOk()
-            ->assertJsonPath('solicitudes.0.firma_valida', false)
-            ->assertJsonPath('solicitudes.0.cadena_valida', true);
+            ->assertJsonCount(1, 'solicitudes')
+            ->assertJsonPath('solicitudes.0.firma_valida', true)
+            ->assertJsonPath('solicitudes.0.cadena_valida', true)
+            ->assertJsonPath('solicitudes.0.datos', self::DATOS);
     }
 
-    public function test_devuelve_error_neutro_cuando_el_certificado_es_desconocido(): void
+    public function test_never_stores_the_private_key(): void
     {
-        $admin = $this->generarAdmin();
-        $noGuardado = $this->emitirCertificadoNoGuardado($admin, [
-            'nombre' => 'Luis Rojas',
-            'organizacion' => 'Ing. Mecatrónica',
-            'correo' => 'luis@tuxtla.tecnm.mx',
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
+
+        $this->enviar($usuario['llave_privada'], $usuario['certificado_pem'])->assertCreated();
+
+        $solicitud = SolicitudEmpleo::query()->sole();
+
+        $valores = [
+            'datos' => (string) json_encode($solicitud->datos),
+            'firma' => (string) $solicitud->firma,
+        ];
+
+        foreach ($valores as $valor) {
+            $this->assertStringNotContainsString('PRIVATE KEY', $valor);
+        }
+
+        $this->assertSame(
+            0,
+            Certificado::query()->where('certificado_pem', 'like', '%PRIVATE KEY%')->count(),
+        );
+    }
+
+    public function test_rejects_a_certificate_issued_by_a_previous_admin_key(): void
+    {
+        $adminAnterior = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($adminAnterior);
+
+        // El administrador regenera su llave: la cadena de confianza cambia.
+        $this->generarCertificadoAdmin('Admin Nuevo');
+
+        $response = $this->enviar($usuario['llave_privada'], $usuario['certificado_pem']);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'CERTIFICADO_NO_VIGENTE')
+            ->assertJsonPath('mensaje', 'Tu certificado ya no es válido: el administrador regeneró su llave y la cadena de confianza cambió. Solicita un certificado nuevo para firmar tu solicitud.');
+
+        $this->assertSame(0, SolicitudEmpleo::query()->count());
+    }
+
+    public function test_rejects_a_certificate_that_the_admin_never_issued(): void
+    {
+        $this->generarCertificadoAdmin();
+
+        $adminFalso = $this->crearAdminAjeno();
+        $usuario = $this->crearUsuarioAjeno($adminFalso);
+
+        $response = $this->enviar($usuario->getLlavePrivada(), $usuario->getCertificado());
+
+        $response->assertStatus(422)
+            ->assertJsonPath('codigo', 'CERTIFICADO_NO_EMITIDO_POR_ADMIN');
+
+        $this->assertSame(0, SolicitudEmpleo::query()->count());
+    }
+
+    public function test_rejects_a_private_key_that_does_not_belong_to_the_certificate(): void
+    {
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
+        $otro = $this->emitirCertificadoUsuario($admin, [
+            'nombre' => 'Ana Torres',
+            'correo' => 'ana@tuxtla.tecnm.mx',
         ]);
 
-        $response = $this->post('/api/solicitudes', [
-            'datos' => json_encode(['puesto' => 'Desarrollador backend', 'experiencia' => '3 años']),
-            'llave_privada' => UploadedFile::fake()->createWithContent('llave.pem', $noGuardado['llave_privada']),
-            'certificado' => UploadedFile::fake()->createWithContent('certificado.pem', $noGuardado['certificado_pem']),
-        ]);
+        $response = $this->enviar($otro['llave_privada'], $usuario['certificado_pem']);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'LLAVE_INVALIDA');
+
+        $this->assertSame(0, SolicitudEmpleo::query()->count());
+    }
+
+    public function test_rejects_an_unreadable_certificate(): void
+    {
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
+
+        $response = $this->enviar($usuario['llave_privada'], 'esto no es un certificado');
+
+        $response->assertStatus(400)
+            ->assertJsonPath('codigo', 'CERTIFICADO_INVALIDO');
+
+        $this->assertSame(0, SolicitudEmpleo::query()->count());
+    }
+
+    public function test_rejects_the_submission_when_no_admin_certificate_exists(): void
+    {
+        $response = $this->enviar('llave', 'certificado');
 
         $response->assertStatus(400)
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('codigo', 'ERROR_SOLICITUD');
+            ->assertJsonPath('codigo', 'SIN_CERT_ADMIN');
+
+        $this->assertSame(0, SolicitudEmpleo::query()->count());
     }
 
-    public function test_la_firma_guardada_no_verifica_si_los_datos_se_alteran(): void
+    public function test_rejects_malformed_form_data(): void
     {
-        $admin = $this->generarAdmin();
-        $titular = $this->emitirUsuario($admin, [
-            'nombre' => 'Juan Pérez',
-            'organizacion' => 'Ing. Industrial',
-            'correo' => 'juan@tuxtla.tecnm.mx',
-        ]);
-        $datos = ['puesto' => 'Desarrollador backend', 'experiencia' => '3 años'];
+        $admin = $this->generarCertificadoAdmin();
+        $usuario = $this->emitirCertificadoUsuario($admin);
 
-        $this->post('/api/solicitudes', [
-            'datos' => json_encode($datos),
-            'llave_privada' => UploadedFile::fake()->createWithContent('llave.pem', $titular['llave_privada']),
-            'certificado' => UploadedFile::fake()->createWithContent('certificado.pem', $titular['certificado']->certificado_pem),
-        ])->assertStatus(201);
+        $response = $this->post('/api/solicitudes', [
+            'datos' => 'no soy json',
+            'llave_privada' => UploadedFile::fake()->createWithContent('k', $usuario['llave_privada']),
+            'certificado' => UploadedFile::fake()->createWithContent('c', $usuario['certificado_pem']),
+        ], ['Accept' => 'application/json']);
 
-        $solicitud = SolicitudEmpleo::query()->first();
-        $this->assertNotNull($solicitud);
+        $response->assertStatus(400)->assertJsonPath('codigo', 'VALIDACION');
+        $this->assertSame(0, SolicitudEmpleo::query()->count());
+    }
 
-        $verificador = new FirmaElectronicaUser;
-        $verificador->setCertificado($titular['certificado']->certificado_pem);
-        $alterados = [...$datos, 'experiencia' => '5 años'];
+    private function crearAdminAjeno(): \App\Firma\FirmaElectronicaAdmin
+    {
+        $admin = new \App\Firma\FirmaElectronicaAdmin('Otro Admin', 'Área', 'otro@example.com');
+        $admin->generarLlaves();
+        $admin->generarCertificado();
 
-        $this->assertFalse($verificador->verificar(TextoCanonico::serializar($alterados), $solicitud->firma));
+        return $admin;
+    }
+
+    private function crearUsuarioAjeno(\App\Firma\FirmaElectronicaAdmin $admin): \App\Firma\FirmaElectronicaUser
+    {
+        $usuario = new \App\Firma\FirmaElectronicaUser('Intruso', 'Área', 'intruso@example.com');
+        $usuario->generarLlaves();
+        $usuario->generarCertificado($admin);
+
+        return $usuario;
     }
 }

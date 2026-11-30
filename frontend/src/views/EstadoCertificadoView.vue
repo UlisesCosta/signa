@@ -76,7 +76,7 @@
     <div ref="panelRef" class="panel-ancla">
       <PanelEntregables :visible="Boolean(certificado)" titulo="Certificado listo">
         <div class="panel-item">
-          <code class="panel-dato">usuario_certificado.pem</code>
+          <code class="panel-dato">{{ NOMBRE_CERTIFICADO }}</code>
           <BaseButton variante="secundario" texto="Descargar" @click="descargar" />
         </div>
         <p class="panel-nota">
@@ -128,6 +128,11 @@ async function mostrarResultado() {
   destino?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
+// El certificado se entrega en .crt, igual que el del administrador: es el
+// formato que reconocen los sistemas operativos al importar una CA.
+const NOMBRE_CERTIFICADO = 'usuario_certificado.crt'
+const MIME_CERTIFICADO = 'application/x-x509-ca-cert'
+
 const MENSAJES = {
   SOLICITUD_PENDIENTE:
     'Tu certificado sigue pendiente de firma. Vuelve más tarde con el mismo folio.',
@@ -135,6 +140,8 @@ const MENSAJES = {
   FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
   CERTIFICADO_NO_DISPONIBLE:
     'Tu solicitud está firmada, pero no se encontró el certificado. Avisa al administrador.',
+  CERTIFICADO_NO_VIGENTE:
+    'El administrador regeneró su llave después de firmar tu certificado, así que ese archivo ya no sirve. Tu folio sigue activo: pídele que lo firme de nuevo.',
 }
 
 function traducirError(error) {
@@ -167,7 +174,20 @@ async function consultar() {
 }
 
 function descargar() {
-  descargarBase64(certificado.value, 'usuario_certificado.pem', 'application/x-pem-file')
+  if (!certificado.value) {
+    alerta.tipo = 'aviso'
+    alerta.mensaje =
+      'El certificado ya se descargó y el folio no se puede reutilizar. Si perdiste el archivo, solicitá un certificado nuevo.'
+    return
+  }
+
+  try {
+    descargarBase64(certificado.value, NOMBRE_CERTIFICADO, MIME_CERTIFICADO)
+  } catch {
+    alerta.tipo = 'aviso'
+    alerta.mensaje =
+      'El certificado está listo pero la descarga no se inició. Usá el botón "Descargar certificado".'
+  }
 }
 </script>
 
@@ -206,5 +226,10 @@ function descargar() {
 
 .panel-ancla {
   scroll-margin-top: var(--esp-6);
+}
+
+/* Sin panel visible el ancla no debe ocupar una fila del grid. */
+.view:not(.view--panel) .panel-ancla {
+  display: none;
 }
 </style>

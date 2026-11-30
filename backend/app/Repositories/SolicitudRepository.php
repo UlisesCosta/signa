@@ -16,7 +16,9 @@ class SolicitudRepository
 {
     public function guardarSolicitud(array $datos): SolicitudEmpleo
     {
-        return SolicitudEmpleo::create($datos);
+        // refresh(): `fecha` la llena la base de datos; así la respuesta y la fila
+        // guardada muestran exactamente el mismo valor.
+        return SolicitudEmpleo::create($datos)->refresh();
     }
 
     /**

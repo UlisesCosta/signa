@@ -54,9 +54,6 @@ class SolicitudController extends Controller
      * Recibe datos del formulario, la llave privada (archivo) y el certificado
      * (archivo) como FormData. Firma la solicitud y guarda datos, firma y certificado.
      *
-     * La respuesta al usuario es neutra: no revela el resultado de las
-     * verificaciones (eso queda reservado al administrador).
-     *
      * @bodyParam datos array required Datos del formulario de solicitud.
      * @bodyParam llave_privada file required Archivo de llave privada (.pem).
      * @bodyParam certificado file required Archivo de certificado (.pem).
@@ -64,15 +61,21 @@ class SolicitudController extends Controller
      * @response 201 {
      *   "ok": true,
      *   "solicitud": { "id": 1, "fecha": "2026-11-27T09:30:00" },
-     *   "mensaje": "Tu solicitud fue enviada correctamente y está pendiente de revisión."
+     *   "mensaje": "Solicitud firmada y guardada."
      * }
      * @response 400 {
      *   "ok": false,
-     *   "codigo": "ERROR_SOLICITUD",
-     *   "mensaje": "No fue posible enviar la solicitud. Inténtalo nuevamente."
+     *   "codigo": "VALIDACION",
+     *   "mensaje": "Datos inválidos."
+     * }
+     * @response 422 {
+     *   "ok": false,
+     *   "codigo": "CERTIFICADO_NO_VIGENTE",
+     *   "mensaje": "Tu certificado ya no es válido: el administrador regeneró su llave y la cadena de confianza cambió. ..."
      * }
      *
-     * Implementación real: T4.1 a T4.3 (Alexis).
+     * Implementación real: T4.1 a T4.3 (Alexis) + validación de la cadena de
+     * confianza contra el certificado de administrador vigente.
      */
     public function store(Request $request, SolicitudEmpleoService $servicio): JsonResponse
     {
@@ -80,6 +83,12 @@ class SolicitudController extends Controller
             'datos' => ['required'],
             'llave_privada' => ['required', 'file'],
             'certificado' => ['required', 'file'],
+        ], [
+            'datos.required' => 'Faltan los datos de la solicitud.',
+            'llave_privada.required' => 'Sube tu llave privada para firmar la solicitud.',
+            'llave_privada.file' => 'La llave privada debe ser un archivo.',
+            'certificado.required' => 'Sube tu certificado.',
+            'certificado.file' => 'El certificado debe ser un archivo.',
         ]);
 
         // `datos` viaja como texto JSON (FormData); debe decodificar a un objeto.
@@ -91,10 +100,11 @@ class SolicitudController extends Controller
             throw new ApiException('VALIDACION', 'Los datos del formulario no son un JSON válido.');
         }
 
+        // Los archivos se leen en memoria: nunca se guardan en disco.
         $solicitud = $servicio->registrar(
             $datos,
-            (string) $request->file('llave_privada')->getContent(),
-            (string) $request->file('certificado')->getContent(),
+            (string) $validado['llave_privada']->getContent(),
+            (string) $validado['certificado']->getContent(),
         );
 
         return response()->json([
@@ -103,7 +113,7 @@ class SolicitudController extends Controller
                 'id' => $solicitud->id,
                 'fecha' => $solicitud->fecha?->toIso8601String(),
             ],
-            'mensaje' => 'Tu solicitud fue enviada correctamente y está pendiente de revisión.',
+            'mensaje' => 'Solicitud firmada y guardada.',
         ], 201);
     }
 }

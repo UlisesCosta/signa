@@ -114,4 +114,29 @@ const apiReal = {
   },
 }
 
-export const api = USAR_MOCKS ? apiMock : apiReal
+/**
+ * Envuelve un método de los mocks para que respete el mismo contrato que
+ * `request()`: un `{ ok: false }` se convierte en excepción con `codigo`, así
+ * las vistas muestran el mismo mensaje con mocks y con el backend real.
+ */
+async function conMock(metodo, ...args) {
+  const datos = await metodo(...args)
+
+  if (datos && datos.ok === false) {
+    const error = new Error(datos.mensaje || 'Error en la petición')
+    error.codigo = datos.codigo || 'ERROR'
+    error.datos = datos
+    throw error
+  }
+
+  return datos
+}
+
+const apiMockNormalizado = Object.fromEntries(
+  Object.entries(apiMock).map(([nombre, metodo]) => [
+    nombre,
+    (...args) => conMock(metodo, ...args),
+  ]),
+)
+
+export const api = USAR_MOCKS ? apiMockNormalizado : apiReal

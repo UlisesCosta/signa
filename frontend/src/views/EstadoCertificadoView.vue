@@ -7,8 +7,6 @@
 
     <BannerLlaveEfimera />
 
-    <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
-
     <form class="form-consulta" novalidate @submit.prevent="alEnviar(consultar)">
       <BaseField label="Folio" requerido :error="errorVisible.folio">
         <template #default="{ id, errorId, helpId, invalido }">
@@ -63,9 +61,18 @@
         :cargando="cargando"
         texto="Consultar certificado"
       />
+
+      <div ref="alertaRef" class="alerta-ancla">
+        <BaseAlert
+          :mensaje="alerta.mensaje"
+          :tipo="alerta.tipo"
+          cerrable
+          @cerrar="alerta.mensaje = ''"
+        />
+      </div>
     </form>
 
-    <section v-if="certificado" class="listo">
+    <section v-if="certificado" ref="listoRef" class="listo">
       <h2 class="bloque-titulo">Certificado listo</h2>
       <p class="texto-suave">Descarga el certificado firmado por el administrador.</p>
       <BaseButton variante="secundario" texto="Descargar certificado" @click="descargar" />
@@ -74,7 +81,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
@@ -103,6 +110,14 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
 const cargando = ref(false)
 const certificado = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
+const alertaRef = ref(null)
+const listoRef = ref(null)
+
+async function mostrarResultado() {
+  await nextTick()
+  const destino = certificado.value ? listoRef.value : alertaRef.value
+  destino?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 const MENSAJES = {
   SOLICITUD_PENDIENTE:
@@ -137,6 +152,7 @@ async function consultar() {
     alerta.mensaje = traducirError(error)
   } finally {
     cargando.value = false
+    await mostrarResultado()
   }
 }
 
@@ -150,6 +166,10 @@ function descargar() {
   display: grid;
   gap: var(--esp-4);
   max-width: 720px;
+}
+
+.alerta-ancla {
+  scroll-margin-top: var(--esp-6);
 }
 
 .listo {

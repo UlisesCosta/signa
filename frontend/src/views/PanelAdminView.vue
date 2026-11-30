@@ -218,7 +218,6 @@ onBeforeUnmount(limpiarArchivos)
           <BaseButton variante="secundario" texto="Descargar" @click="descargarUno(archivo)" />
         </li>
       </ul>
-      <BaseButton variante="texto" texto="Ya los guardé, descartar de memoria" @click="limpiarArchivos" />
     </template>
   </section>
 </template>

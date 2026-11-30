@@ -189,9 +189,9 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 
 ## 6. Docker · Adrik + Ulises
 
-- [ ] **T6.1** Dockerfile del backend (PHP-FPM + Nginx con Laravel, `composer install`, `APP_KEY`) · `LIBRE` · Depende de: T0.13 (base de Ulises)
-- [ ] **T6.2** Dockerfile del frontend (build de Vue servido por Nginx) · `LIBRE` · Depende de: T0.13
-- [ ] **T6.3** `docker-compose up` levanta todo desde cero, con `schema.sql` cargado en `db` · `PARCIAL` · Depende de: T6.1, T6.2 y T0.7; la prueba final espera que el backend funcione (secciones 1 a 4)
+- [x] **T6.1** Dockerfile del backend (PHP-FPM + Nginx con Laravel, `composer install`, `APP_KEY`) · `LIBRE` · Depende de: T0.13 (base de Ulises) · Configurado por Alexis
+- [x] **T6.2** Dockerfile del frontend (build de Vue servido por Nginx) · `LIBRE` · Depende de: T0.13 · Configurado por Alexis
+- [x] **T6.3** `docker-compose up` levanta todo desde cero, con `schema.sql` cargado en `db` · `PARCIAL` · Depende de: T6.1, T6.2 y T0.7; la prueba final espera que el backend funcione (secciones 1 a 4) · Probado por Alexis
 
 ---
 

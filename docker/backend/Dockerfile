@@ -1,28 +1,34 @@
 # Backend: PHP-FPM + Nginx (Laravel)
-#
-# Una sola imagen que corre PHP-FPM y Nginx con Supervisor. El esquema de la
-# base de datos NO se crea aquí: lo carga el contenedor `db` desde schema.sql.
-
 FROM php:8.4-fpm-alpine
 
-# Nginx, Supervisor y libzip (para la extensión zip)
-RUN apk add --no-cache \
-        nginx \
-        supervisor \
-        libzip-dev \
-    && docker-php-ext-install pdo_mysql zip opcache
+# Mirror configurable (si uno falla, cambias el ARG sin tocar el resto)
+ARG APK_MIRROR=mirrors.ocf.berkeley.edu/alpine
+RUN sed -i "s#dl-cdn.alpinelinux.org/alpine#${APK_MIRROR}#g" /etc/apk/repositories
+
+# Capa 1: paquetes de runtime
+RUN apk add --no-cache nginx supervisor libzip-dev
+
+# Capa 2a: herramientas de compilación (solo descarga, queda en caché)
+RUN apk add --no-cache $PHPIZE_DEPS
+
+# Capa 2b: compilar extensiones PHP (pdo_mysql y zip son necesarias)
+RUN docker-php-ext-install -j"$(nproc)" pdo_mysql zip
+
+# Limpiar herramientas de compilación (no se necesitan en runtime; se conserva libzip)
+RUN apk del $PHPIZE_DEPS
 
 # Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
-# Código de la app (vendor/ y storage/ quedan fuera vía .dockerignore)
-COPY backend/ /var/www/
+# Copia primero solo composer.* para cachear las dependencias
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --optimize-autoloader --no-scripts
 
-# Dependencias PHP sin scripts (el package:discover se corre en el entrypoint,
-# cuando ya existe .env). storage/ y bootstrap/cache/ se crean y se dan permisos.
-RUN composer install --no-dev --no-interaction --no-progress --optimize-autoloader --no-scripts \
+# Ahora sí el resto del código
+COPY backend/ /var/www/
+RUN composer dump-autoload --optimize --no-dev --no-scripts \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 

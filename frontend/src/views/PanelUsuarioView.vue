@@ -1,5 +1,6 @@
 <template>
   <section class="view">
+    <div class="view-contenido">
     <h1>Certificado de usuario</h1>
     <p class="texto-suave">
       Solicita tu certificado: recibes un folio y descargas tu llave privada. Con ese
@@ -75,25 +76,39 @@
         texto="Solicitar certificado"
       />
     </form>
+    </div>
 
-    <section v-if="folio" class="folio">
-      <h2 class="bloque-titulo">Tu folio</h2>
-      <p class="texto-suave">
-        Guárdalo: lo necesitas para descargar el certificado firmado.
-      </p>
-      <div class="folio-linea">
-        <code class="folio-codigo">{{ folio }}</code>
-        <BaseButton variante="secundario" texto="Copiar folio" @click="copiarFolio" />
-      </div>
-      <p class="texto-suave">
-        Tus llaves privada y pública se descargaron automáticamente y solo se muestran una vez.
-      </p>
-    </section>
+    <div class="panel-col">
+      <PanelEntregables :visible="Boolean(folio)" titulo="Tu folio">
+        <div class="panel-item">
+          <code class="panel-dato">{{ folio }}</code>
+          <BaseButton variante="secundario" texto="Copiar folio" @click="copiarFolio" />
+        </div>
+        <p class="panel-nota">
+          Guarda este folio: lo necesitarás, junto con tu nombre y correo, para descargar el
+          certificado firmado por el administrador.
+        </p>
+      </PanelEntregables>
+
+      <PanelEntregables :visible="Boolean(folio)" titulo="Tus llaves">
+        <div class="panel-item">
+          <code class="panel-dato">usuario_llave_privada.pem</code>
+          <BaseButton variante="secundario" texto="Descargar" @click="descargarLlavePrivada" />
+        </div>
+        <div class="panel-item">
+          <code class="panel-dato">usuario_llave_publica.pem</code>
+          <BaseButton variante="secundario" texto="Descargar" @click="descargarLlavePublica" />
+        </div>
+        <p class="panel-nota">
+          Descarga y guarda tus dos llaves: no podrás volver a descargarlas.
+        </p>
+      </PanelEntregables>
+    </div>
 
     <ModalAdvertencia
       :abierto="modalAbierto"
       titulo="¿Enviar tu solicitud?"
-      mensaje="Se generará tu folio y se descargará tu llave privada. La llave solo se muestra una vez, así que guárdala antes de continuar."
+      mensaje="Se generará tu folio y se descargarán tus llaves. Descárgalas ahora: no podrás volver a descargarlas."
       texto-confirmar="Sí, solicitar"
       texto-cancelar="Cancelar"
       @confirmar="confirmarGeneracion"
@@ -108,6 +123,7 @@ import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
@@ -139,6 +155,8 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
 const cargando = ref(false)
 const modalAbierto = ref(false)
 const folio = ref('')
+const llavePrivada = ref('')
+const llavePublica = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
 
 const MENSAJES = {
@@ -170,11 +188,13 @@ async function confirmarGeneracion() {
     folio.value = respuesta?.folio || ''
     alerta.tipo = 'exito'
     alerta.mensaje = respuesta?.mensaje || 'Solicitud registrada.'
-    if (respuesta?.archivos?.llave_privada) {
-      descargarBase64(respuesta.archivos.llave_privada, 'usuario_llave_privada.pem', 'application/x-pem-file')
+    llavePrivada.value = respuesta?.archivos?.llave_privada || ''
+    llavePublica.value = respuesta?.archivos?.llave_publica || ''
+    if (llavePrivada.value) {
+      descargarBase64(llavePrivada.value, 'usuario_llave_privada.pem', 'application/x-pem-file')
     }
-    if (respuesta?.archivos?.llave_publica) {
-      descargarBase64(respuesta.archivos.llave_publica, 'usuario_llave_publica.pem', 'application/x-pem-file')
+    if (llavePublica.value) {
+      descargarBase64(llavePublica.value, 'usuario_llave_publica.pem', 'application/x-pem-file')
     }
   } catch (error) {
     alerta.tipo = 'error'
@@ -194,12 +214,31 @@ async function copiarFolio() {
     alerta.mensaje = 'No se pudo copiar el folio. Selecciónalo y cópialo a mano.'
   }
 }
+
+function descargarLlavePrivada() {
+  descargarBase64(llavePrivada.value, 'usuario_llave_privada.pem', 'application/x-pem-file')
+}
+
+function descargarLlavePublica() {
+  descargarBase64(llavePublica.value, 'usuario_llave_publica.pem', 'application/x-pem-file')
+}
 </script>
 
 <style scoped>
 .view {
-  max-width: 640px;
+  display: grid;
+  gap: var(--esp-6);
+  max-width: 1180px;
   margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .view {
+    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .form-certificado {
@@ -208,36 +247,9 @@ async function copiarFolio() {
   max-width: 720px;
 }
 
-.folio {
-  max-width: 720px;
-  margin-top: var(--esp-6);
-  padding: var(--esp-4);
-  background: var(--color-papel);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-}
-
-.bloque-titulo {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-tinta-suave);
-  margin: 0 0 var(--esp-2);
-}
-
-.folio-linea {
+.panel-col {
   display: flex;
-  align-items: center;
-  gap: var(--esp-3);
-  flex-wrap: wrap;
-  margin: var(--esp-3) 0;
-}
-
-.folio-codigo {
-  font-family: var(--fuente-datos);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-tinta);
+  flex-direction: column;
+  gap: var(--esp-4);
 }
 </style>

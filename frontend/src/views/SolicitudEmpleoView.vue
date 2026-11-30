@@ -1,5 +1,5 @@
 <template>
-  <section class="view">
+  <section class="view" :class="{ 'view--panel': confirmado }">
     <div class="view-contenido">
     <h1>Solicitud de empleo</h1>
     <p class="texto-suave">
@@ -194,8 +194,14 @@ function limpiar() {
   gap: var(--esp-6);
   max-width: 1180px;
   margin-inline: auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
+}
+
+/* El panel solo reserva su columna cuando hay algo que mostrar; si no,
+   dejaba una franja vacía a la derecha del formulario. */
+.view--panel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 
 @media (max-width: 980px) {

@@ -157,7 +157,7 @@ onBeforeUnmount(limpiarArchivos)
 </script>
 
 <template>
-  <section class="view">
+  <section class="view" :class="{ 'view--panel': archivosPendientes.length > 0 }">
     <div class="view-contenido">
     <h1>Panel de administrador</h1>
     <p class="texto-suave">
@@ -240,8 +240,14 @@ onBeforeUnmount(limpiarArchivos)
   gap: var(--esp-6);
   max-width: 1180px;
   margin-inline: auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
+}
+
+/* El panel solo reserva su columna cuando hay algo que mostrar; si no,
+   dejaba una franja vacía a la derecha del formulario. */
+.view--panel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 
 @media (max-width: 980px) {

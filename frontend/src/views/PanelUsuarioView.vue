@@ -1,5 +1,5 @@
 <template>
-  <section class="view">
+  <section class="view" :class="{ 'view--panel': Boolean(folio) }">
     <div class="view-contenido">
     <h1>Certificado de usuario</h1>
     <p class="texto-suave">
@@ -229,8 +229,14 @@ function descargarLlavePublica() {
   gap: var(--esp-6);
   max-width: 1180px;
   margin-inline: auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
+}
+
+/* El panel solo reserva su columna cuando hay algo que mostrar; si no,
+   dejaba una franja vacía a la derecha del formulario. */
+.view--panel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 
 @media (max-width: 980px) {
@@ -250,5 +256,10 @@ function descargarLlavePublica() {
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
+}
+
+/* Sin panel visible el contenedor no debe ocupar una fila del grid. */
+.view:not(.view--panel) .panel-col {
+  display: none;
 }
 </style>

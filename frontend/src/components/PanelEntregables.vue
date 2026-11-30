@@ -1,6 +1,11 @@
 <template>
   <transition name="panel">
-    <aside v-if="visible" class="panel">
+    <aside
+      v-if="visible"
+      class="panel"
+      aria-live="polite"
+      :aria-label="titulo"
+    >
       <header class="panel-cab">
         <span class="panel-titulo">{{ titulo }}</span>
         <span class="panel-marca" aria-hidden="true">✓</span>

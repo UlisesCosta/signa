@@ -24,6 +24,37 @@ class UsuarioRepository
         return Usuario::query()->where('correo', $correo)->first();
     }
 
+    /**
+     * Busca el certificado de usuario por su huella SHA-512.
+     *
+     * La huella se calcula sobre el certificado, así que identifica el archivo
+     * que sube el usuario aunque el PEM venga con espacios distintos.
+     */
+    public function buscarCertificadoUsuarioPorHuella(string $huella): ?Certificado
+    {
+        return Certificado::query()
+            ->where('tipo', Certificado::TIPO_USUARIO)
+            ->where('huella', $huella)
+            ->first();
+    }
+
+    /**
+     * Invalida todos los certificados de usuario vigentes.
+     *
+     * Se usa al rotar la llave del administrador: toda la cadena de confianza
+     * depende de esa llave, así que ningún certificado emitido con la anterior
+     * puede seguir considerándose válido.
+     *
+     * @return int Cantidad de certificados marcados.
+     */
+    public function marcarCertificadosUsuarioNoVigentes(): int
+    {
+        return Certificado::query()
+            ->where('tipo', Certificado::TIPO_USUARIO)
+            ->where('vigente', true)
+            ->update(['vigente' => false]);
+    }
+
     public function obtenerCertificadoUsuarioVigente(int $usuarioId): ?Certificado
     {
         return Certificado::query()

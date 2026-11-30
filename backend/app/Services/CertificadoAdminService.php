@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Firma\FirmaElectronicaAdmin;
 use App\Models\Certificado;
 use App\Repositories\AdminRepository;
+use App\Repositories\UsuarioRepository;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -17,12 +18,16 @@ use RuntimeException;
  * el certificado y la llave pública. La llave privada se devuelve una vez y se
  * descarta de la memoria de trabajo; nunca se escribe a disco ni a la base.
  *
- * Al regenerar, el certificado anterior pasa a no vigente: todos los
- * certificados de usuario emitidos con él dejan de validar su cadena.
+ * Al regenerar, el certificado anterior pasa a no vigente y se invalidan todos
+ * los certificados de usuario emitidos: toda la cadena de confianza depende de
+ * la llave original del administrador.
  */
 class CertificadoAdminService
 {
-    public function __construct(private readonly AdminRepository $admins) {}
+    public function __construct(
+        private readonly AdminRepository $admins,
+        private readonly UsuarioRepository $usuarios,
+    ) {}
 
     /**
      * Estado del panel: si ya hay certificado vigente y los datos del admin.
@@ -99,7 +104,9 @@ class CertificadoAdminService
      * Guarda el administrador y su certificado en una transacción.
      *
      * Reutiliza la fila del administrador (es único) y marca el certificado
-     * anterior como no vigente antes de insertar el nuevo.
+     * anterior como no vigente antes de insertar el nuevo. Los certificados de
+     * usuario emitidos con la llave anterior también quedan no vigentes: la
+     * cadena de confianza se reconstruye desde cero.
      *
      * @param  array{nombre: string, organizacion: string, correo: string}  $datos
      * @param  array{tipo: string, certificado_pem: string, llave_publica_pem: string, huella: string, vigente: bool}  $registro
@@ -121,6 +128,10 @@ class CertificadoAdminService
             if ($anterior !== null) {
                 $this->admins->marcarCertificadoNoVigente($anterior);
             }
+
+            // Ningún certificado de usuario emitido con la llave anterior sigue
+            // siendo confiable: el ancla de la cadena cambió.
+            $this->usuarios->marcarCertificadosUsuarioNoVigentes();
         });
     }
 }

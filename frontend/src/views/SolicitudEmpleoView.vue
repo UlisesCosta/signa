@@ -180,6 +180,11 @@ function limpiar() {
 </script>
 
 <style scoped>
+.view {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
 .bloque-titulo {
   font-size: 12px;
   font-weight: 700;

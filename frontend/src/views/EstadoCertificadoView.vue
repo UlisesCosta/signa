@@ -162,6 +162,11 @@ function descargar() {
 </script>
 
 <style scoped>
+.view {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
 .form-consulta {
   display: grid;
   gap: var(--esp-4);

@@ -67,7 +67,7 @@
         <label>Llave privada <span class="req">*</span></label>
         <BaseFileDrop
           v-model="llavePrivada"
-          accept=".pem,.key"
+          accept=".key"
           titulo="Arrastra tu llave privada o haz clic para elegirla"
           ayuda="Se usará al firmar esta solicitud."
         />
@@ -77,7 +77,7 @@
         <label>Certificado <span class="req">*</span></label>
         <BaseFileDrop
           v-model="certificado"
-          accept=".pem,.crt,.cer"
+          accept=".crt"
           titulo="Arrastra tu certificado o haz clic para elegirlo"
         />
       </div>
@@ -157,7 +157,7 @@ const MENSAJES = {
   CERTIFICADO_NO_EMITIDO_POR_ADMIN:
     'Ese certificado no lo emitió el administrador de este sistema. Descargá el tuyo con tu folio y volvé a intentarlo.',
   CERTIFICADO_INVALIDO:
-    'No se pudo leer el archivo del certificado. Subilo en formato PEM o CRT.',
+    'No se pudo leer el archivo del certificado. Subilo en formato .crt.',
   LLAVE_INVALIDA:
     'La llave privada no corresponde a ese certificado. Usá la llave que se descargó junto con el certificado.',
   SIN_CERT_ADMIN:

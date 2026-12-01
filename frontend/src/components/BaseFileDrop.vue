@@ -51,7 +51,7 @@ import { computed, ref } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Object, default: null }, // File | null
-  accept: { type: String, default: '.pem,.key,.crt,.cer' },
+  accept: { type: String, default: '.key,.crt' },
   titulo: { type: String, default: 'Arrastra tu archivo o haz clic para elegirlo' },
   ayuda: { type: String, default: '' },
   maxSize: { type: Number, default: 1024 * 1024 }, // 1 MB

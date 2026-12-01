@@ -91,7 +91,7 @@
 
       <PanelEntregables :visible="Boolean(folio)" titulo="Tus llaves">
         <div class="panel-item">
-          <code class="panel-dato">usuario_llave_privada.pem</code>
+          <code class="panel-dato">usuario_llave_privada.key</code>
           <BaseButton variante="secundario" texto="Descargar" @click="descargarLlavePrivada" />
         </div>
         <div class="panel-item">
@@ -190,7 +190,7 @@ async function confirmarGeneracion() {
     llavePrivada.value = respuesta?.archivos?.llave_privada || ''
     llavePublica.value = respuesta?.archivos?.llave_publica || ''
     if (llavePrivada.value) {
-      descargarBase64(llavePrivada.value, 'usuario_llave_privada.pem', 'application/x-pem-file')
+      descargarBase64(llavePrivada.value, 'usuario_llave_privada.key', 'application/x-pem-file')
     }
     if (llavePublica.value) {
       descargarBase64(llavePublica.value, 'usuario_llave_publica.pem', 'application/x-pem-file')
@@ -215,7 +215,7 @@ async function copiarFolio() {
 }
 
 function descargarLlavePrivada() {
-  descargarBase64(llavePrivada.value, 'usuario_llave_privada.pem', 'application/x-pem-file')
+  descargarBase64(llavePrivada.value, 'usuario_llave_privada.key', 'application/x-pem-file')
 }
 
 function descargarLlavePublica() {

@@ -144,7 +144,7 @@ onBeforeUnmount(descartarLlave)
           </BannerLlaveEfimera>
           <BaseFileDrop
             v-model="llave"
-            accept=".key,.pem"
+            accept=".key"
             titulo="Arrastra tu llave privada de administrador (.key)"
             ayuda="Es el archivo admin_llave_privada.key que descargaste al generar el certificado."
           />

@@ -173,6 +173,27 @@ class SolicitudCertificadoEndpointTest extends TestCase
         $this->assertDatabaseCount('usuario', 0);
     }
 
+    public function test_firmar_with_a_file_that_is_not_a_private_key_returns_422_and_saves_nothing(): void
+    {
+        $this->generarAdmin();
+        $pendiente = $this->crearSolicitudPendiente();
+
+        // Un archivo con extension valida pero contenido que no es una llave:
+        // el filtro del navegador no alcanza, el servidor tiene que rechazarlo.
+        $response = $this->firmar($pendiente['solicitud']->id, "%PDF-1.4
+esto no es una llave privada
+");
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('codigo', 'LLAVE_ADMIN_INVALIDA');
+
+        $pendiente['solicitud']->refresh();
+        $this->assertSame(SolicitudCertificado::ESTADO_PENDIENTE, $pendiente['solicitud']->estado);
+        $this->assertDatabaseCount('certificado', 1);
+        $this->assertDatabaseCount('usuario', 0);
+    }
+
     public function test_firmar_an_already_signed_request_returns_422(): void
     {
         $admin = $this->generarAdmin();

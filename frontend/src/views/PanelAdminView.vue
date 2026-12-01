@@ -163,7 +163,6 @@ onBeforeUnmount(limpiarArchivos)
         cerrable
         @cerrar="alerta = null"
       />
-      <p v-if="alerta.codigo" class="admin-codigo">Código: {{ alerta.codigo }}</p>
     </div>
 
     <h2>Generar certificado</h2>
@@ -273,12 +272,6 @@ onBeforeUnmount(limpiarArchivos)
   gap: var(--esp-2);
 }
 
-.admin-codigo {
-  margin: 0;
-  font-family: var(--fuente-datos);
-  font-size: 13px;
-  color: var(--color-tinta-suave);
-}
 
 .form-acciones {
   display: flex;

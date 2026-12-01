@@ -98,14 +98,12 @@ onBeforeUnmount(descartarLlave)
 
     <template v-if="alerta">
       <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" :pasos="alerta.pasos" cerrable @cerrar="alerta = null" />
-      <p v-if="alerta.codigo" class="codigo">Código: {{ alerta.codigo }}</p>
     </template>
 
     <BaseSpinner v-if="cargando" activo etiqueta="Cargando solicitudes…" />
 
     <template v-else-if="errorLista">
       <BaseAlert tipo="error" :mensaje="errorLista.mensaje" :pasos="errorLista.pasos" />
-      <p class="codigo">Código: {{ errorLista.codigo }}</p>
       <BaseButton variante="secundario" texto="Reintentar" @click="cargarSolicitudes" />
     </template>
 
@@ -173,12 +171,6 @@ onBeforeUnmount(descartarLlave)
   margin: 0;
 }
 
-.codigo {
-  margin: 0;
-  font-family: var(--fuente-datos);
-  font-size: 13px;
-  color: var(--color-tinta-suave);
-}
 
 .solicitudes {
   list-style: none;

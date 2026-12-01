@@ -1,5 +1,5 @@
 <script setup>
-import { ref, shallowRef, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '@/services/api'
 import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargas'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
@@ -7,18 +7,8 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
-import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
-
-// Parámetros fijos del criptosistema (README): se muestran solo como información
-const PARAMETROS_FIJOS = [
-  { etiqueta: 'País (C)', valor: 'MX' },
-  { etiqueta: 'Estado (ST)', valor: 'Chiapas' },
-  { etiqueta: 'Localidad (L)', valor: 'Tuxtla Gutiérrez' },
-  { etiqueta: 'Organización (O)', valor: 'Instituto Tecnológico de Tuxtla Gutiérrez' },
-  { etiqueta: 'Llave', valor: 'RSA 2048 bits' },
-  { etiqueta: 'Resumen', valor: 'SHA-512' },
-  { etiqueta: 'Vigencia', valor: '1825 días (5 años)' }
-]
+import PanelEntregables from '@/components/PanelEntregables.vue'
+import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 
 // Nombre y tipo de cada archivo que devuelve POST /api/admin/certificado
 const ARCHIVOS_ADMIN = [
@@ -55,8 +45,19 @@ const { datos: form, errorVisible, marcarTocado, alEnviar } = useFormularioValid
 
 const procesando = ref(false)
 const alerta = ref(null)
+const modalAbierto = ref(false)
+const adminExiste = ref(false)
 // Solo en memoria mientras la vista está montada; nunca en localStorage/sessionStorage/IndexedDB
 const archivosPendientes = shallowRef([])
+
+onMounted(async () => {
+  try {
+    const estado = await api.adminEstado()
+    adminExiste.value = Boolean(estado?.existe)
+  } catch {
+    adminExiste.value = false
+  }
+})
 
 function normalizarError(err, mensajePorDefecto) {
   if (err?.codigo) {
@@ -77,7 +78,18 @@ function construirPayload() {
 
 function alEnviarFormulario() {
   alerta.value = null
-  alEnviar(() => ejecutarGeneracion())
+  alEnviar(() => {
+    if (adminExiste.value) {
+      modalAbierto.value = true
+      return
+    }
+    ejecutarGeneracion()
+  })
+}
+
+function confirmarRegeneracion() {
+  modalAbierto.value = false
+  ejecutarGeneracion()
 }
 
 async function ejecutarGeneracion() {
@@ -146,12 +158,12 @@ onBeforeUnmount(limpiarArchivos)
 
 <template>
   <section class="view">
+    <div class="view-contenido">
     <h1>Panel de administrador</h1>
     <p class="texto-suave">
       Gestiona el certificado autofirmado del administrador, raíz de la cadena de confianza.
     </p>
 
-    <BannerLlaveEfimera />
 
     <div v-if="alerta" class="admin-alerta">
       <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" cerrable @cerrar="alerta = null" />
@@ -172,10 +184,10 @@ onBeforeUnmount(limpiarArchivos)
           </template>
         </BaseField>
 
-        <BaseField label="Área u organización" requerido ayuda="Va en el certificado como unidad (OU)." :error="errorVisible.organizacion">
-          <template #default="{ id, errorId, helpId, invalido }">
+        <BaseField label="Área u organización" requerido :error="errorVisible.organizacion">
+          <template #default="{ id, errorId, invalido }">
             <BaseInput :id="id" v-model="form.organizacion" name="organizacion" maxlength="64" placeholder="Ing. en Sistemas"
-              :invalido="invalido" :aria-describedby="`${helpId} ${errorId}`" @blur="marcarTocado('organizacion')" />
+              :invalido="invalido" :aria-describedby="errorId" @blur="marcarTocado('organizacion')" />
           </template>
         </BaseField>
 
@@ -187,15 +199,6 @@ onBeforeUnmount(limpiarArchivos)
         </BaseField>
       </fieldset>
 
-      <details class="parametros">
-        <summary>Parámetros fijos del certificado</summary>
-        <dl class="detalles">
-          <template v-for="p in PARAMETROS_FIJOS" :key="p.etiqueta">
-            <dt>{{ p.etiqueta }}</dt><dd>{{ p.valor }}</dd>
-          </template>
-        </dl>
-      </details>
-
       <div class="form-acciones">
         <BaseButton variante="secundario" texto="Limpiar" :disabled="procesando" @click="restablecerFormulario" />
         <BaseButton
@@ -206,24 +209,48 @@ onBeforeUnmount(limpiarArchivos)
         />
       </div>
     </form>
+    </div>
 
-    <template v-if="archivosPendientes.length">
-      <h2>Archivos generados</h2>
-      <BannerLlaveEfimera>
-        La llave privada solo existe en esta pestaña: guárdala ahora. El servidor no la conserva y se descarta al salir.
-      </BannerLlaveEfimera>
-      <ul class="descargas">
-        <li v-for="archivo in archivosPendientes" :key="archivo.nombre">
-          <code class="dato">{{ archivo.nombre }}</code>
-          <BaseButton variante="secundario" texto="Descargar" @click="descargarUno(archivo)" />
-        </li>
-      </ul>
-      <BaseButton variante="texto" texto="Ya los guardé, descartar de memoria" @click="limpiarArchivos" />
-    </template>
+    <PanelEntregables :visible="archivosPendientes.length > 0" titulo="Archivos generados">
+      <div v-for="archivo in archivosPendientes" :key="archivo.nombre" class="panel-item">
+        <code class="panel-dato">{{ archivo.nombre }}</code>
+        <BaseButton variante="secundario" texto="Descargar" @click="descargarUno(archivo)" />
+      </div>
+      <p class="panel-nota">
+        Guarda los 3 archivos ahora: no podrás volver a descargarlos. Sin la llave privada
+        no podrás firmar las solicitudes de certificado.
+      </p>
+    </PanelEntregables>
+
+    <ModalAdvertencia
+      :abierto="modalAbierto"
+      titulo="¿Regenerar el certificado de administrador?"
+      mensaje="Ya hay un certificado de administrador. Si creas uno nuevo, la llave anterior dejará de ser válida y todos los certificados de usuario emitidos con ella quedarán sin validez; tendrás que volver a emitirlos. No se puede deshacer."
+      texto-confirmar="Sí, regenerar"
+      texto-cancelar="Cancelar"
+      @confirmar="confirmarRegeneracion"
+      @cancelar="modalAbierto = false"
+    />
   </section>
 </template>
 
 <style scoped>
+.view {
+  display: grid;
+  gap: var(--esp-6);
+  max-width: 1180px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .view {
+    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .form-certificado fieldset {
   border: 0;
   padding: 0;
@@ -250,53 +277,6 @@ onBeforeUnmount(limpiarArchivos)
   color: var(--color-tinta-suave);
 }
 
-.detalles {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--esp-2) var(--esp-4);
-  margin: var(--esp-2) 0 0;
-}
-
-.detalles dt {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-tinta-suave);
-}
-
-.detalles dd {
-  margin: 0;
-  color: var(--color-tinta);
-  word-break: break-all;
-}
-
-.dato {
-  font-family: var(--fuente-datos);
-  font-size: 13px;
-  background: var(--color-papel);
-  border-radius: var(--radio-sm);
-  padding: 2px var(--esp-2);
-  word-break: break-all;
-}
-
-.parametros {
-  margin: var(--esp-4) 0 0;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm);
-  padding: var(--esp-3) var(--esp-4);
-  background: var(--color-papel);
-}
-
-.parametros summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-tinta-suave);
-}
-
-.parametros .detalles {
-  margin-top: var(--esp-3);
-}
-
 .form-acciones {
   display: flex;
   justify-content: flex-end;
@@ -304,29 +284,5 @@ onBeforeUnmount(limpiarArchivos)
   margin-top: var(--esp-4);
   padding-top: var(--esp-4);
   border-top: 1px solid var(--color-borde);
-}
-
-.descargas {
-  list-style: none;
-  padding: 0;
-  margin: var(--esp-3) 0;
-  display: grid;
-  gap: var(--esp-2);
-}
-
-.descargas li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--esp-3);
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm);
-}
-
-@media (max-width: 640px) {
-  .detalles {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

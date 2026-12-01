@@ -12,3 +12,10 @@
 <script setup>
 import FirmarSolicitudesCertificado from '@/components/FirmarSolicitudesCertificado.vue'
 </script>
+
+<style scoped>
+.view {
+  max-width: 960px;
+  margin-inline: auto;
+}
+</style>

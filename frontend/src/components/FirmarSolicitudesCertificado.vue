@@ -24,7 +24,7 @@ const errorLista = ref(null)
 const alerta = ref(null)
 const seleccionadaId = ref(null)
 const firmandoId = ref(null)
-// La llave solo vive en esta variable mientras se firma; nunca se guarda en el navegador
+// La llave solo vive en esta variable mientras se firma
 const llave = ref(null)
 
 function normalizarError(err, mensajePorDefecto) {
@@ -79,7 +79,7 @@ async function firmar(solicitud) {
     seleccionadaId.value = null
     alerta.value = {
       tipo: 'exito',
-      mensaje: `${data?.mensaje ?? 'Certificado firmado correctamente.'} ${solicitud.nombre} ya puede descargarlo con su folio${data?.folio ? ` (${data.folio})` : ''}.`
+      mensaje: data?.mensaje ?? 'Certificado firmado correctamente.'
     }
   } catch (err) {
     const { codigo, mensaje } = normalizarError(err, 'No se pudo firmar la solicitud.')
@@ -140,7 +140,7 @@ onBeforeUnmount(descartarLlave)
 
         <div v-if="seleccionadaId === s.id" class="solicitud__firma">
           <BannerLlaveEfimera>
-            Tu llave privada solo se usa para esta firma: no se guarda en el servidor ni en el navegador.
+            Tu llave privada se usa únicamente para firmar esta solicitud.
           </BannerLlaveEfimera>
           <BaseFileDrop
             v-model="llave"

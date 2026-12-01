@@ -138,7 +138,7 @@ body {
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 960px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: var(--esp-6) var(--esp-4);
 }
@@ -305,4 +305,17 @@ body {
   font-size: 0.85rem;
   border-top: 1px solid var(--color-borde);
   background: var(--color-papel);
+}
+
+.app-footer span {
+  display: block;
+}
+
+.app-footer-titulo {
+  color: var(--color-tinta);
+  font-weight: 600;
+}
+
+.app-footer-sub {
+  font-size: 0.8rem;
 }

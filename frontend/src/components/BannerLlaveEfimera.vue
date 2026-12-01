@@ -5,10 +5,7 @@
       <path d="M9 12l2 2 4-4" />
     </svg>
     <p class="banner-texto">
-      <slot>
-        Tu llave privada nunca se guarda. Se usa para firmar en este momento y solo tú
-        tienes la copia descargada.
-      </slot>
+      <slot />
     </p>
   </div>
 </template>

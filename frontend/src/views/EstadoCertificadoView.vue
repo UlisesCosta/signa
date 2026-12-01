@@ -1,13 +1,11 @@
 <template>
   <section class="view">
+    <div class="view-contenido">
     <h1>Estado del certificado</h1>
     <p class="texto-suave">
       Consulta con tu folio y descarga el certificado firmado por el administrador.
     </p>
 
-    <BannerLlaveEfimera />
-
-    <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
 
     <form class="form-consulta" novalidate @submit.prevent="alEnviar(consultar)">
       <BaseField label="Folio" requerido :error="errorVisible.folio">
@@ -63,25 +61,39 @@
         :cargando="cargando"
         texto="Consultar certificado"
       />
-    </form>
 
-    <section v-if="certificado" class="listo">
-      <h2 class="bloque-titulo">Certificado listo</h2>
-      <p class="texto-suave">
-        Se descargó automáticamente como <code>{{ NOMBRE_CERTIFICADO }}</code>. Si tu navegador
-        bloqueó la descarga, usá el botón.
-      </p>
-      <BaseButton variante="secundario" texto="Descargar certificado" @click="descargar" />
-    </section>
+      <div ref="alertaRef" class="alerta-ancla">
+        <BaseAlert
+          :mensaje="alerta.mensaje"
+          :tipo="alerta.tipo"
+          cerrable
+          @cerrar="alerta.mensaje = ''"
+        />
+      </div>
+    </form>
+    </div>
+
+    <div ref="panelRef" class="panel-ancla">
+      <PanelEntregables :visible="Boolean(certificado)" titulo="Certificado listo">
+        <div class="panel-item">
+          <code class="panel-dato">usuario_certificado.pem</code>
+          <BaseButton variante="secundario" texto="Descargar" @click="descargar" />
+        </div>
+        <p class="panel-nota">
+          Tu certificado está listo. Descárgalo y verifica que fue firmado por el
+          administrador.
+        </p>
+      </PanelEntregables>
+    </div>
   </section>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
-import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
@@ -98,7 +110,8 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
     ],
     correo: [
       { validar: (v) => v.length > 0, mensaje: 'El correo es obligatorio' },
-      { validar: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), mensaje: 'Usa el formato nombre@dominio.com' },
+      { validar: (v) => /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]+[A-Za-z0-9_+\-]?)@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v), mensaje: 'Usa el formato nombre@dominio.com' },
+      { validar: (v) => v.length <= 255, mensaje: 'El correo no puede tener más de 255 caracteres' },
     ],
   },
 )
@@ -106,11 +119,14 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
 const cargando = ref(false)
 const certificado = ref('')
 const alerta = reactive({ mensaje: '', tipo: 'info' })
+const alertaRef = ref(null)
+const panelRef = ref(null)
 
-// El certificado se entrega en .crt, igual que el del administrador: es el
-// formato que reconocen los sistemas operativos al importar una CA.
-const NOMBRE_CERTIFICADO = 'usuario_certificado.crt'
-const MIME_CERTIFICADO = 'application/x-x509-ca-cert'
+async function mostrarResultado() {
+  await nextTick()
+  const destino = certificado.value ? panelRef.value : alertaRef.value
+  destino?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 const MENSAJES = {
   SOLICITUD_PENDIENTE:
@@ -119,8 +135,6 @@ const MENSAJES = {
   FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
   CERTIFICADO_NO_DISPONIBLE:
     'Tu solicitud está firmada, pero no se encontró el certificado. Avisa al administrador.',
-  CERTIFICADO_NO_VIGENTE:
-    'El administrador regeneró su llave después de firmar tu certificado, así que ese archivo ya no sirve. Tu folio sigue activo: pídele que lo firme de nuevo.',
 }
 
 function traducirError(error) {
@@ -141,57 +155,50 @@ async function consultar() {
     })
     certificado.value = respuesta?.archivos?.certificado || ''
     alerta.tipo = 'exito'
-    alerta.mensaje =
-      'Certificado descargado. El folio ya no se puede reutilizar: guardá el archivo .crt.'
-    descargar()
+    alerta.mensaje = respuesta?.mensaje || 'Certificado listo para descargar.'
+    if (certificado.value) descargar()
   } catch (error) {
     alerta.tipo = 'error'
     alerta.mensaje = traducirError(error)
   } finally {
     cargando.value = false
+    await mostrarResultado()
   }
 }
 
 function descargar() {
-  if (!certificado.value) {
-    alerta.tipo = 'aviso'
-    alerta.mensaje =
-      'El certificado ya se descargó y el folio no se puede reutilizar. Si perdiste el archivo, solicitá un certificado nuevo.'
-    return
-  }
-
-  try {
-    descargarBase64(certificado.value, NOMBRE_CERTIFICADO, MIME_CERTIFICADO)
-  } catch {
-    alerta.tipo = 'aviso'
-    alerta.mensaje =
-      'El certificado está listo pero la descarga no se inició. Usá el botón "Descargar certificado".'
-  }
+  descargarBase64(certificado.value, 'usuario_certificado.pem', 'application/x-pem-file')
 }
 </script>
 
 <style scoped>
+.view {
+  display: grid;
+  gap: var(--esp-6);
+  max-width: 1180px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .view {
+    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .form-consulta {
   display: grid;
   gap: var(--esp-4);
   max-width: 720px;
 }
 
-.listo {
-  max-width: 720px;
-  margin-top: var(--esp-6);
-  padding: var(--esp-4);
-  background: var(--color-papel);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+.alerta-ancla {
+  scroll-margin-top: var(--esp-6);
 }
 
-.bloque-titulo {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-tinta-suave);
-  margin: 0 0 var(--esp-2);
+.panel-ancla {
+  scroll-margin-top: var(--esp-6);
 }
 </style>

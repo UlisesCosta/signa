@@ -65,6 +65,21 @@ class UsuarioRepository
             ->first();
     }
 
+    /**
+     * Busca el certificado de usuario vigente cuya huella SHA-512 coincide.
+     *
+     * Se usa al registrar una solicitud de empleo: el certificado adjunto ya fue
+     * emitido por el administrador (flujo por folio) y se identifica por su huella.
+     */
+    public function buscarCertificadoPorHuella(string $huella): ?Certificado
+    {
+        return Certificado::query()
+            ->where('tipo', Certificado::TIPO_USUARIO)
+            ->where('huella', $huella)
+            ->latest('id')
+            ->first();
+    }
+
     public function guardarCertificado(array $datos): Certificado
     {
         return Certificado::create($datos);

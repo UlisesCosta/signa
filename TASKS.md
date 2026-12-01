@@ -144,25 +144,13 @@ Hito: T1.1, T1.2 y T1.4 en versión básica el **29 nov**. Desbloquean a Ulises 
 - [x] **T3.7** `GET /api/admin/solicitudes-certificado`: listar solicitudes de certificado pendientes · `LIBRE` · Depende de: T3.6 (suya)
 - [x] **T3.8** `POST /api/admin/solicitudes-certificado/{id}/firmar`: recibir la llave privada del admin (archivo, nunca se guarda), firmar el CSR y guardar el certificado; descartar la llave al terminar · `LIBRE` · Depende de: T3.6 (suya), T1.2 y T1.3 (**Adrik**)
 
-> Verificación: `php artisan test` → 88 tests, 521 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; la firma de una solicitud de empleo usa esa misma función.
->
-> **Rotación del certificado de administrador:** además de marcar el certificado anterior como no vigente, se invalidan todos los certificados de usuario emitidos (`UsuarioRepository::marcarCertificadosUsuarioNoVigentes`). Cubierto por `RotacionCertificadoAdminTest`.
+> Verificación: `php artisan test` → 76 tests, 422 assertions. Cobertura añadida para CSR (crear, firmar y extraer llave pública), repositorio por folio y endpoints T3.7/T3.8. Un CSR ilegible ahora responde `ERROR_CRIPTO` (500) con el formato unificado; antes caía en el 500 genérico de Laravel. La revisión usa `TextoCanonico::serializar()` para reconstruir el texto firmado; T4.2 debe usar esa misma función al firmar.
 
 ## 4. Endpoint de solicitudes · Alexis
 
 - [x] **T4.1** `POST /api/solicitudes`: validar datos y archivos (llave privada y certificado) · `LIBRE` · Depende de: T0.5 (la ruta existe)
-- [x] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `LIBRE` · Depende de: T1.4 (**Adrik**: `firmar()`) · Implementado por Ulises en `SolicitudEmpleoService`
-- [x] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya) · Implementado por Ulises en `SolicitudEmpleoService`
-
-> Verificación: `php artisan test` → 88 tests, 521 assertions.
-> `POST /api/solicitudes` ya no es un esqueleto: lee los archivos en memoria, comprueba
-> que el certificado sea legible, que el sistema lo haya emitido, que siga **vigente**
-> y que encadene con el certificado de administrador **vigente**; después firma el
-> texto canónico con la llave del usuario y guarda datos, firma y certificado.
-> Códigos nuevos: `CERTIFICADO_INVALIDO` (400), `CERTIFICADO_NO_EMITIDO_POR_ADMIN` (422),
-> `CERTIFICADO_NO_VIGENTE` (422) y `LLAVE_INVALIDA` (422). `SolicitudEmpleoEndpointTest`
-> comprueba que la llave privada no quede en la fila guardada ni en la respuesta;
-> queda para T7.6 la revisión manual de logs y disco.
+- [x] **T4.2** Leer la llave desde el request (nunca `store()`), firmar la solicitud y descartar la llave · `LIBRE` · Depende de: T1.4 (**Adrik**: `firmar()`)
+- [x] **T4.3** Guardar solicitud, firma y certificado del usuario · `BLOQUEADA` · Depende de: T3.1 (**Ulises**: `SolicitudRepository`) y T4.2 (suya)
 
 ## 5. Frontend por secciones
 
@@ -184,7 +172,7 @@ Todas las pantallas avanzan con mocks desde que exista el frontend base (T0.9 a 
 
 - [x] **T5.2.1** Formulario con los datos del usuario · `LIBRE` · Depende de: T0.12 · Reutiliza: el formulario y la validación de esta tarea se usan tal cual en T5.2.2
 - [x] **T5.2.2** Al enviar la solicitud: mostrar el **folio** (copiar/guardar) y descargar las **dos llaves** del usuario (privada y pública) · `LIBRE` · Depende de: T0.11 y T0.12 · Verificado con mocks
-- [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario) · El certificado se descarga solo, como `usuario_certificado.crt`
+- [x] **T5.2.3** Sección "Descargar certificado": ingresar folio + nombre/correo y descargar el certificado firmado (mensaje claro si sigue pendiente o el folio ya fue usado) · `LIBRE` (con mocks) · Depende de: T0.11 y T0.12 · Vista: `/usuario/estado` · Verificado con mocks (zona usuario)
 - [x] **T5.2.4** Integrar con la API real · `LIBRE` · Depende de: T2.1 y T2.2 (**Adrik**) · Probado contra el backend real
 
 ### 5.3 Solicitud de empleo · Alexis
@@ -214,8 +202,8 @@ Depende de: secciones 1 a 6 terminadas.
 - [ ] **T7.1** Cada frontend se conecta a su ruta real (quitar mocks) · Depende de: T5.1.5, T5.1.6, T5.2.4, T5.3.4 y T5.4.4
 - [ ] **T7.2** Flujo completo por folio: usuario solicita (folio) → admin firma → usuario descarga el cert → firma solicitud → revisión con ambas verificaciones en verde
 - [ ] **T7.3** Firmar una solicitud de certificado sin certificado de admin: falla con mensaje claro
-- [ ] **T7.4** Regenerar certificado de admin: las solicitudes guardadas antes de la rotación siguen en el listado y muestran `cadena_valida: false` (cubierto por `SolicitudesIndexTest`)
-- [ ] **T7.5** Datos alterados: la revisión muestra `firma_valida: false`. Un certificado que no emitió este sistema se rechaza al enviar con `CERTIFICADO_NO_EMITIDO_POR_ADMIN`, y uno emitido con una llave de admin ya rotada también se rechaza con `CERTIFICADO_NO_VIGENTE` (cubierto por `SolicitudEmpleoEndpointTest`)
+- [ ] **T7.4** Regenerar certificado de admin: las solicitudes viejas muestran certificado no emitido por el administrador
+- [ ] **T7.5** Datos alterados o certificado distinto: firma inválida
 - [ ] **T7.6** Verificar que ninguna llave privada queda en BD, logs ni disco
 - [ ] **T7.7** `docker-compose up` desde cero
 - [x] **T7.8** Folio caducado: no se puede volver a descargar el certificado con el mismo folio — cubierto por el flujo completo de T2.3 en `UsuarioCertificadoEndpointTest`
@@ -235,18 +223,3 @@ Depende de: secciones 1 a 6 terminadas.
 - [ ] **T8.2** Ulises integra el PDF con el **enlace al repositorio dentro del documento**, el EER y el script SQL · Depende de: T8.1 y T0.7
 - [ ] **T8.3** Revisión cruzada de código (POO: herencia, getters/setters, sin duplicación) · Depende de: T7
 - [ ] **T8.4** Entrega en Teams (el 9 de dic queda de margen) · Depende de: T8.2 y T8.3
-
----
-
-## 9. Pendientes de la revisión del docente · Ulises
-
-- [x] **T9.1** Administrador único **sin** historial: decisión del equipo (30 nov) — se sobrescribe la fila de `administrador` en cada regeneración y no se guardan versiones anteriores de sus datos. Es el comportamiento actual (`AdminRepository::actualizarAdministrador`); los certificados emitidos conservan su PEM, su fecha y su `emisor_id`, así que no se rompe nada de lo ya emitido. · Cerrada por decisión.
-- [x] **T9.2** Invalidar los certificados de usuario al rotar la llave del administrador · `RotacionCertificadoAdminTest`
-- [x] **T9.3** Firmar y guardar de verdad las solicitudes de empleo, validando la cadena de confianza al enviar · `SolicitudEmpleoEndpointTest`
-- [x] **T9.6a** La descarga de un folio cuyo certificado quedó no vigente por una rotación ya no entrega el archivo: responde `CERTIFICADO_NO_VIGENTE` (409) y **no consume el folio** · `RotacionCertificadoAdminTest`
-- [ ] **T9.6b** Permitir que el admin vuelva a firmar un folio en estado `firmado` cuyo certificado no está vigente y que todavía no fue descargado (y listarlo como pendiente), para cerrar el flujo sin que el usuario empiece de nuevo.
-- [x] **T9.4** Entregar el certificado de usuario en `.crt` y descargarlo automáticamente al validar el folio (frontend) · `EstadoCertificadoView.vue` (`usuario_certificado.crt`, `application/x-x509-ca-cert`)
-- [x] **T9.5** Mapear los códigos nuevos de `POST /api/solicitudes` a mensajes con siguiente paso en el formulario de solicitud de empleo · `SolicitudEmpleoView.vue`
-
-> Rama del frontend: `feat/ulises-certificado-crt`, fusionada en `feat/ulises-backend` (`6ca65fc`).
-> Verificación: `npm run build` en `frontend/` sin errores.

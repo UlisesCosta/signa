@@ -239,6 +239,12 @@ function descargarLlavePublica() {
   grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 
+/* Sin panel lateral el contenido se centra en su ancho de lectura; con el
+   grid de una sola columna heredaba los 1180px y quedaba pegado a la izquierda. */
+.view:not(.view--panel) {
+  max-width: 720px;
+}
+
 @media (max-width: 980px) {
   .view {
     max-width: 640px;

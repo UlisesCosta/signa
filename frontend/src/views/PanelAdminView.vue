@@ -225,12 +225,17 @@ onBeforeUnmount(limpiarArchivos)
     <ModalAdvertencia
       :abierto="modalAbierto"
       titulo="¿Regenerar el certificado de administrador?"
-      mensaje="Ya hay un certificado de administrador. Si creas uno nuevo, la llave anterior dejará de ser válida y todos los certificados de usuario emitidos con ella quedarán sin validez; tendrás que volver a emitirlos. No se puede deshacer."
       texto-confirmar="Sí, regenerar"
       texto-cancelar="Cancelar"
       @confirmar="confirmarRegeneracion"
       @cancelar="modalAbierto = false"
-    />
+    >
+      Ya hay un certificado de administrador. Si creas uno nuevo,
+      <strong>la llave anterior dejará de ser válida</strong> y
+      <strong>todos los certificados de usuario emitidos con ella quedarán sin validez</strong>;
+      tendrás que <strong>volver a emitirlos uno por uno</strong>.
+      <strong>No se puede deshacer.</strong>
+    </ModalAdvertencia>
   </section>
 </template>
 
@@ -296,5 +301,12 @@ onBeforeUnmount(limpiarArchivos)
   margin-top: var(--esp-4);
   padding-top: var(--esp-4);
   border-top: 1px solid var(--color-borde);
+}
+
+/* El énfasis del aviso de regeneración tiene que notarse: la acción es
+   irreversible y deja sin validez los certificados ya emitidos. */
+.modal-cuerpo strong {
+  color: var(--color-tinta);
+  font-weight: 700;
 }
 </style>

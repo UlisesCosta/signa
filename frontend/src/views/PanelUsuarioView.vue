@@ -8,7 +8,13 @@
     </p>
 
 
-    <BaseAlert :mensaje="alerta.mensaje" :tipo="alerta.tipo" cerrable @cerrar="alerta.mensaje = ''" />
+    <BaseAlert
+      :mensaje="alerta.mensaje"
+      :tipo="alerta.tipo"
+      :pasos="alerta.pasos"
+      cerrable
+      @cerrar="cerrarAlerta"
+    />
 
     <form class="form-certificado" novalidate @submit.prevent="alEnviar(abrirAdvertencia)">
       <BaseField label="Nombre" requerido :error="errorVisible.nombre">
@@ -121,6 +127,7 @@ import { reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
+import { traducirError } from '@/utils/mensajesError'
 import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -156,22 +163,15 @@ const modalAbierto = ref(false)
 const folio = ref('')
 const llavePrivada = ref('')
 const llavePublica = ref('')
-const alerta = reactive({ mensaje: '', tipo: 'info' })
+const alerta = reactive({ mensaje: '', tipo: 'info', pasos: [] })
 
-const MENSAJES = {
-  ERROR_CRIPTO:
-    'No se pudieron generar tus llaves. Intenta de nuevo; si el problema continúa, avisa al equipo.',
-  VALIDACION: 'Revisa los datos del formulario y vuelve a intentar.',
-}
-
-function traducirError(error) {
-  const codigo = error?.codigo
-  if (codigo && MENSAJES[codigo]) return MENSAJES[codigo]
-  return error?.message || 'Ocurrió un error al generar el certificado.'
+function cerrarAlerta() {
+  alerta.mensaje = ''
+  alerta.pasos = []
 }
 
 function abrirAdvertencia() {
-  alerta.mensaje = ''
+  cerrarAlerta()
   modalAbierto.value = true
 }
 
@@ -186,6 +186,7 @@ async function confirmarGeneracion() {
     })
     folio.value = respuesta?.folio || ''
     alerta.tipo = 'exito'
+    alerta.pasos = []
     alerta.mensaje = respuesta?.mensaje || 'Solicitud registrada.'
     llavePrivada.value = respuesta?.archivos?.llave_privada || ''
     llavePublica.value = respuesta?.archivos?.llave_publica || ''
@@ -197,7 +198,7 @@ async function confirmarGeneracion() {
     }
   } catch (error) {
     alerta.tipo = 'error'
-    alerta.mensaje = traducirError(error)
+    Object.assign(alerta, traducirError(error, 'Ocurrió un error al generar el certificado.'))
   } finally {
     cargando.value = false
   }
@@ -207,9 +208,11 @@ async function copiarFolio() {
   try {
     await navigator.clipboard.writeText(folio.value)
     alerta.tipo = 'exito'
+    alerta.pasos = []
     alerta.mensaje = 'Folio copiado al portapapeles.'
   } catch {
     alerta.tipo = 'error'
+    alerta.pasos = []
     alerta.mensaje = 'No se pudo copiar el folio. Selecciónalo y cópialo a mano.'
   }
 }

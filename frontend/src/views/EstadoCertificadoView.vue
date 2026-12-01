@@ -66,8 +66,9 @@
         <BaseAlert
           :mensaje="alerta.mensaje"
           :tipo="alerta.tipo"
+          :pasos="alerta.pasos"
           cerrable
-          @cerrar="alerta.mensaje = ''"
+          @cerrar="cerrarAlerta"
         />
       </div>
     </form>
@@ -93,6 +94,7 @@ import { nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
 import { descargarBase64 } from '@/utils/descargas'
+import { traducirError } from '@/utils/mensajesError'
 import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -118,7 +120,7 @@ const { datos, errorVisible, esValido, marcarTocado, alEnviar } = useFormularioV
 
 const cargando = ref(false)
 const certificado = ref('')
-const alerta = reactive({ mensaje: '', tipo: 'info' })
+const alerta = reactive({ mensaje: '', tipo: 'info', pasos: [] })
 const alertaRef = ref(null)
 const panelRef = ref(null)
 
@@ -133,27 +135,15 @@ async function mostrarResultado() {
 const NOMBRE_CERTIFICADO = 'usuario_certificado.crt'
 const MIME_CERTIFICADO = 'application/x-x509-ca-cert'
 
-const MENSAJES = {
-  SOLICITUD_PENDIENTE:
-    'Tu certificado sigue pendiente de firma. Vuelve más tarde con el mismo folio.',
-  FOLIO_INVALIDO: 'El folio no es válido. Revisa el folio y los datos del titular.',
-  FOLIO_CADUCADO: 'El folio ya fue usado. Solicita uno nuevo para descargar el certificado.',
-  CERTIFICADO_NO_DISPONIBLE:
-    'Tu solicitud está firmada, pero no se encontró el certificado. Avisa al administrador.',
-  CERTIFICADO_NO_VIGENTE:
-    'El administrador regeneró su llave después de firmar tu certificado, así que ese archivo ya no sirve. Solicita un certificado nuevo para obtener uno firmado con la llave vigente.',
-}
-
-function traducirError(error) {
-  const codigo = error?.codigo
-  if (codigo && MENSAJES[codigo]) return MENSAJES[codigo]
-  return error?.message || 'No se pudo consultar el certificado.'
+function cerrarAlerta() {
+  alerta.mensaje = ''
+  alerta.pasos = []
 }
 
 async function consultar() {
   cargando.value = true
   certificado.value = ''
-  alerta.mensaje = ''
+  cerrarAlerta()
   try {
     const respuesta = await api.descargarCertificado({
       folio: datos.folio,
@@ -166,7 +156,7 @@ async function consultar() {
     if (certificado.value) descargar()
   } catch (error) {
     alerta.tipo = 'error'
-    alerta.mensaje = traducirError(error)
+    Object.assign(alerta, traducirError(error, 'No se pudo consultar el certificado.'))
   } finally {
     cargando.value = false
     await mostrarResultado()
@@ -176,6 +166,7 @@ async function consultar() {
 function descargar() {
   if (!certificado.value) {
     alerta.tipo = 'aviso'
+    alerta.pasos = []
     alerta.mensaje =
       'El certificado ya se descargó y el folio no se puede reutilizar. Si perdiste el archivo, solicitá un certificado nuevo.'
     return
@@ -185,6 +176,7 @@ function descargar() {
     descargarBase64(certificado.value, NOMBRE_CERTIFICADO, MIME_CERTIFICADO)
   } catch {
     alerta.tipo = 'aviso'
+    alerta.pasos = []
     alerta.mensaje =
       'El certificado está listo pero la descarga no se inició. Usá el botón "Descargar certificado".'
   }

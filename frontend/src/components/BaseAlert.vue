@@ -1,6 +1,11 @@
 <template>
   <div v-if="visible" class="alert" :class="`alert-${tipo}`" role="alert">
-    <span class="alert-mensaje">{{ mensaje }}</span>
+    <div class="alert-contenido">
+      <span class="alert-mensaje">{{ mensaje }}</span>
+      <ul v-if="pasos.length" class="alert-pasos">
+        <li v-for="(paso, indice) in pasos" :key="indice">{{ paso }}</li>
+      </ul>
+    </div>
     <button
       v-if="cerrable"
       class="alert-cerrar"
@@ -22,6 +27,8 @@ const props = defineProps({
   // info | exito | error | aviso
   tipo: { type: String, default: 'info' },
   cerrable: { type: Boolean, default: false },
+  // Acciones concretas que se listan debajo del mensaje.
+  pasos: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['cerrar'])
@@ -58,8 +65,22 @@ function ocultar() {
   font-size: 13.5px;
 }
 
-.alert-mensaje {
+.alert-contenido {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alert-mensaje {
+  line-height: 1.35;
+}
+
+.alert-pasos {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 .alert-info {

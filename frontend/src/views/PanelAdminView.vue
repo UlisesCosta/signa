@@ -3,6 +3,7 @@ import { ref, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '@/services/api'
 import { descargarArchivosBase64, descargarBase64 } from '@/utils/descargas'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
+import { traducirError } from '@/utils/mensajesError'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseInput from '@/components/BaseInput.vue'
@@ -16,13 +17,6 @@ const ARCHIVOS_ADMIN = [
   { clave: 'llave_publica', nombre: 'admin_llave_publica.key', mime: 'application/x-pem-file' },
   { clave: 'certificado', nombre: 'admin_certificado.crt', mime: 'application/x-x509-ca-cert' }
 ]
-
-// Traducción de códigos de la API; si no hay traducción se usa el mensaje del servidor
-const MENSAJES_CODIGO = {
-  SIN_CERT_ADMIN: 'Aún no existe un certificado de administrador.',
-  ERROR_RED: 'No se pudo conectar con el servidor. Verifica que la API esté en ejecución.',
-  RESPUESTA_INCOMPLETA: 'El servidor no devolvió los 3 archivos esperados.'
-}
 
 const valoresIniciales = () => ({ nombre: '', organizacion: '', correo: '' })
 
@@ -60,12 +54,7 @@ onMounted(async () => {
 })
 
 function normalizarError(err, mensajePorDefecto) {
-  if (err?.codigo) {
-    return { codigo: err.codigo, mensaje: MENSAJES_CODIGO[err.codigo] ?? err.message ?? mensajePorDefecto }
-  }
-  // fetch lanza TypeError solo cuando no hay conexión con el servidor
-  if (err instanceof TypeError) return { codigo: 'ERROR_RED', mensaje: MENSAJES_CODIGO.ERROR_RED }
-  return { codigo: 'ERROR_INESPERADO', mensaje: mensajePorDefecto }
+  return { codigo: err?.codigo || 'ERROR_INESPERADO', ...traducirError(err, mensajePorDefecto) }
 }
 
 function construirPayload() {
@@ -102,14 +91,15 @@ async function ejecutarGeneracion() {
     data = await api.generarCertificadoAdmin(construirPayload())
     const archivos = ARCHIVOS_ADMIN.map((a) => ({ ...a, contenidoBase64: data?.archivos?.[a.clave] }))
     if (archivos.some((a) => !a.contenidoBase64)) {
-      throw Object.assign(new Error(MENSAJES_CODIGO.RESPUESTA_INCOMPLETA), { codigo: 'RESPUESTA_INCOMPLETA' })
+      throw Object.assign(new Error('El servidor no devolvió los 3 archivos esperados.'), { codigo: 'RESPUESTA_INCOMPLETA' })
     }
     archivosPendientes.value = archivos
   } catch (err) {
-    const { codigo, mensaje } = normalizarError(err, 'Ocurrió un error inesperado al generar el certificado.')
+    const { codigo, mensaje, pasos } = normalizarError(err, 'Ocurrió un error inesperado al generar el certificado.')
     alerta.value = {
       tipo: 'error',
       mensaje: `No se pudo generar el certificado. ${mensaje}`,
+      pasos,
       codigo
     }
     procesando.value = false
@@ -166,10 +156,13 @@ onBeforeUnmount(limpiarArchivos)
 
 
     <div v-if="alerta" class="admin-alerta">
-      <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" cerrable @cerrar="alerta = null" />
-      <ol v-if="alerta.pasos?.length" class="admin-pasos">
-        <li v-for="paso in alerta.pasos" :key="paso">{{ paso }}</li>
-      </ol>
+      <BaseAlert
+        :tipo="alerta.tipo"
+        :mensaje="alerta.mensaje"
+        :pasos="alerta.pasos"
+        cerrable
+        @cerrar="alerta = null"
+      />
       <p v-if="alerta.codigo" class="admin-codigo">Código: {{ alerta.codigo }}</p>
     </div>
 
@@ -278,13 +271,6 @@ onBeforeUnmount(limpiarArchivos)
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
-}
-
-.admin-pasos {
-  margin: 0;
-  padding-left: var(--esp-5);
-  color: var(--color-tinta);
-  font-size: 14px;
 }
 
 .admin-codigo {

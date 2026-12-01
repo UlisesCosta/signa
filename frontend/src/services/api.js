@@ -5,6 +5,7 @@
  * - `fetch` nativo (sin Axios).
  * - Se revisa `response.ok`: fetch NO lanza error en 4xx/5xx.
  * - Los errores llegan con el formato unificado { ok:false, codigo, mensaje }.
+ * - Si no hay conexión, el error sale con `codigo: 'ERROR_RED'`.
  * - Para FormData NO se fija `Content-Type` a mano.
  *
  * Para trabajar sin backend, crea un archivo `.env` con VITE_USE_MOCKS=true
@@ -24,7 +25,16 @@ const BASE_URL = import.meta.env.VITE_API_URL || '/api'
  * @returns {Promise<any>} Cuerpo JSON de la respuesta (en éxito).
  */
 async function request(ruta, opciones = {}) {
-  const respuesta = await fetch(`${BASE_URL}${ruta}`, opciones)
+  let respuesta
+  try {
+    respuesta = await fetch(`${BASE_URL}${ruta}`, opciones)
+  } catch (causa) {
+    // fetch solo rechaza cuando no hay conexión con el servidor.
+    const error = new Error('No hay conexión con el servidor. Revisá que la API esté en ejecución.')
+    error.codigo = 'ERROR_RED'
+    error.causa = causa
+    throw error
+  }
 
   let datos = null
   try {

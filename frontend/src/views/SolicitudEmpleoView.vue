@@ -93,8 +93,9 @@
         <BaseAlert
           :mensaje="alerta.mensaje"
           :tipo="alerta.tipo"
+          :pasos="alerta.pasos"
           cerrable
-          @cerrar="alerta.mensaje = ''"
+          @cerrar="cerrarAlerta"
         />
       </div>
     </form>
@@ -114,6 +115,7 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 import { api } from '@/services/api'
 import { useFormularioValidado } from '@/composables/useFormularioValidado'
+import { traducirError } from '@/utils/mensajesError'
 import PanelEntregables from '@/components/PanelEntregables.vue'
 import BaseAlert from '@/components/BaseAlert.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -136,7 +138,7 @@ const { datos, errorVisible, esValido, marcarTocado, reiniciar, alEnviar } = use
 const llavePrivada = ref(null)
 const certificado = ref(null)
 const cargando = ref(false)
-const alerta = reactive({ mensaje: '', tipo: 'info' })
+const alerta = reactive({ mensaje: '', tipo: 'info', pasos: [] })
 const alertaRef = ref(null)
 const panelRef = ref(null)
 const confirmado = ref(false)
@@ -149,25 +151,9 @@ async function mostrarResultado() {
 
 const credencialesListas = computed(() => Boolean(llavePrivada.value && certificado.value))
 
-// El backend rechaza el envío cuando el certificado ya no es confiable; el
-// mensaje del servidor es claro, pero acá se agrega el siguiente paso.
-const MENSAJES = {
-  CERTIFICADO_NO_VIGENTE:
-    'Tu certificado ya no es válido porque el administrador regeneró su llave. Solicitá un certificado nuevo con tu folio y volvé a firmar la solicitud.',
-  CERTIFICADO_NO_EMITIDO_POR_ADMIN:
-    'Ese certificado no lo emitió el administrador de este sistema. Descargá el tuyo con tu folio y volvé a intentarlo.',
-  CERTIFICADO_INVALIDO:
-    'No se pudo leer el archivo del certificado. Subilo en formato .crt o .pem.',
-  LLAVE_INVALIDA:
-    'La llave privada no corresponde a ese certificado. Usá la llave que se descargó junto con el certificado.',
-  SIN_CERT_ADMIN:
-    'Todavía no existe un certificado de administrador. Avisá al administrador antes de firmar tu solicitud.',
-}
-
-function traducirError(error) {
-  const codigo = error?.codigo
-  if (codigo && MENSAJES[codigo]) return MENSAJES[codigo]
-  return error?.message || 'Ocurrió un error al enviar la solicitud.'
+function cerrarAlerta() {
+  alerta.mensaje = ''
+  alerta.pasos = []
 }
 
 function datosFormulario() {
@@ -180,7 +166,7 @@ function datosFormulario() {
 }
 
 async function enviar() {
-  alerta.mensaje = ''
+  cerrarAlerta()
   confirmado.value = false
   const formData = new FormData()
   formData.append('datos', JSON.stringify(datosFormulario()))
@@ -195,7 +181,7 @@ async function enviar() {
     await mostrarResultado()
   } catch (error) {
     alerta.tipo = 'error'
-    alerta.mensaje = traducirError(error)
+    Object.assign(alerta, traducirError(error, 'Ocurrió un error al enviar la solicitud.'))
     await mostrarResultado()
   } finally {
     cargando.value = false

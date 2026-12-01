@@ -7,16 +7,10 @@ import BaseSpinner from '@/components/BaseSpinner.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseFileDrop from '@/components/BaseFileDrop.vue'
 import BannerLlaveEfimera from '@/components/BannerLlaveEfimera.vue'
+import { traducirError } from '@/utils/mensajesError'
 
 // Nombre del campo del archivo en el FormData de POST /api/admin/solicitudes-certificado/{id}/firmar
 const CAMPO_LLAVE = 'llave_privada'
-
-const MENSAJES_CODIGO = {
-  SIN_CERT_ADMIN: 'Primero genera el certificado de administrador; sin él no se pueden firmar solicitudes.',
-  SOLICITUD_NO_ENCONTRADA: 'Esa solicitud ya no existe. Se actualizó la lista.',
-  SOLICITUD_YA_FIRMADA: 'Esa solicitud ya fue firmada. Se actualizó la lista.',
-  ERROR_RED: 'No se pudo conectar con el servidor. Verifica que la API esté en ejecución.'
-}
 
 const solicitudes = ref([])
 const cargando = ref(false)
@@ -28,9 +22,7 @@ const firmandoId = ref(null)
 const llave = ref(null)
 
 function normalizarError(err, mensajePorDefecto) {
-  if (err?.codigo) return { codigo: err.codigo, mensaje: MENSAJES_CODIGO[err.codigo] ?? err.message ?? mensajePorDefecto }
-  if (err instanceof TypeError) return { codigo: 'ERROR_RED', mensaje: MENSAJES_CODIGO.ERROR_RED }
-  return { codigo: 'ERROR_INESPERADO', mensaje: mensajePorDefecto }
+  return { codigo: err?.codigo || 'ERROR_INESPERADO', ...traducirError(err, mensajePorDefecto) }
 }
 
 function formatearFecha(iso) {
@@ -82,8 +74,8 @@ async function firmar(solicitud) {
       mensaje: data?.mensaje ?? 'Certificado firmado correctamente.'
     }
   } catch (err) {
-    const { codigo, mensaje } = normalizarError(err, 'No se pudo firmar la solicitud.')
-    alerta.value = { tipo: 'error', mensaje, codigo }
+    const { codigo, mensaje, pasos } = normalizarError(err, 'No se pudo firmar la solicitud.')
+    alerta.value = { tipo: 'error', mensaje, pasos, codigo }
     if (codigo === 'SOLICITUD_NO_ENCONTRADA' || codigo === 'SOLICITUD_YA_FIRMADA') cargarSolicitudes()
   } finally {
     // Se descarta la llave en éxito o error: no sobrevive a la operación
@@ -105,14 +97,14 @@ onBeforeUnmount(descartarLlave)
     </div>
 
     <template v-if="alerta">
-      <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" cerrable @cerrar="alerta = null" />
+      <BaseAlert :tipo="alerta.tipo" :mensaje="alerta.mensaje" :pasos="alerta.pasos" cerrable @cerrar="alerta = null" />
       <p v-if="alerta.codigo" class="codigo">Código: {{ alerta.codigo }}</p>
     </template>
 
     <BaseSpinner v-if="cargando" activo etiqueta="Cargando solicitudes…" />
 
     <template v-else-if="errorLista">
-      <BaseAlert tipo="error" :mensaje="errorLista.mensaje" />
+      <BaseAlert tipo="error" :mensaje="errorLista.mensaje" :pasos="errorLista.pasos" />
       <p class="codigo">Código: {{ errorLista.codigo }}</p>
       <BaseButton variante="secundario" texto="Reintentar" @click="cargarSolicitudes" />
     </template>

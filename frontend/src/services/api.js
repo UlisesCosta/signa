@@ -30,7 +30,7 @@ async function request(ruta, opciones = {}) {
     respuesta = await fetch(`${BASE_URL}${ruta}`, opciones)
   } catch (causa) {
     // fetch solo rechaza cuando no hay conexión con el servidor.
-    const error = new Error('No hay conexión con el servidor. Revisá que la API esté en ejecución.')
+    const error = new Error('No hay conexión con el servidor. Revisa que la API esté en ejecución.')
     error.codigo = 'ERROR_RED'
     error.causa = causa
     throw error

@@ -168,7 +168,7 @@ function descargar() {
     alerta.tipo = 'aviso'
     alerta.pasos = []
     alerta.mensaje =
-      'El certificado ya se descargó y el folio no se puede reutilizar. Si perdiste el archivo, solicitá un certificado nuevo.'
+      'El certificado ya se descargó y el folio no se puede reutilizar. Si perdiste el archivo, solicita un certificado nuevo.'
     return
   }
 
@@ -178,7 +178,7 @@ function descargar() {
     alerta.tipo = 'aviso'
     alerta.pasos = []
     alerta.mensaje =
-      'El certificado está listo pero la descarga no se inició. Usá el botón "Descargar certificado".'
+      'El certificado está listo pero la descarga no se inició. Usa el botón "Descargar certificado".'
   }
 }
 </script>

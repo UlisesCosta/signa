@@ -13,7 +13,7 @@ import ModalAdvertencia from '@/components/ModalAdvertencia.vue'
 // Nombre y tipo de cada archivo que devuelve POST /api/admin/certificado
 const ARCHIVOS_ADMIN = [
   { clave: 'llave_privada', nombre: 'admin_llave_privada.key', mime: 'application/x-pem-file' },
-  { clave: 'llave_publica', nombre: 'admin_llave_publica.pem', mime: 'application/x-pem-file' },
+  { clave: 'llave_publica', nombre: 'admin_llave_publica.key', mime: 'application/x-pem-file' },
   { clave: 'certificado', nombre: 'admin_certificado.crt', mime: 'application/x-x509-ca-cert' }
 ]
 

@@ -95,7 +95,7 @@
           <BaseButton variante="secundario" texto="Descargar" @click="descargarLlavePrivada" />
         </div>
         <div class="panel-item">
-          <code class="panel-dato">usuario_llave_publica.pem</code>
+          <code class="panel-dato">usuario_llave_publica.key</code>
           <BaseButton variante="secundario" texto="Descargar" @click="descargarLlavePublica" />
         </div>
         <p class="panel-nota">
@@ -193,7 +193,7 @@ async function confirmarGeneracion() {
       descargarBase64(llavePrivada.value, 'usuario_llave_privada.key', 'application/x-pem-file')
     }
     if (llavePublica.value) {
-      descargarBase64(llavePublica.value, 'usuario_llave_publica.pem', 'application/x-pem-file')
+      descargarBase64(llavePublica.value, 'usuario_llave_publica.key', 'application/x-pem-file')
     }
   } catch (error) {
     alerta.tipo = 'error'
@@ -219,7 +219,7 @@ function descargarLlavePrivada() {
 }
 
 function descargarLlavePublica() {
-  descargarBase64(llavePublica.value, 'usuario_llave_publica.pem', 'application/x-pem-file')
+  descargarBase64(llavePublica.value, 'usuario_llave_publica.key', 'application/x-pem-file')
 }
 </script>
 

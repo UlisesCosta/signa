@@ -68,21 +68,3 @@ export async function descargarArchivosBase64(archivos, pausaMs = 400) {
     }
   }
 }
-
-/**
- * Dispara la descarga de los tres archivos del certificado:
- * llave privada, llave pública y certificado.
- *
- * @param {object} archivos Objeto `{ llave_privada, llave_publica, certificado }`
- *                          con cada contenido en base64.
- * @param {string} prefijo  Prefijo de los nombres (ej. 'admin', 'usuario').
- */
-export function descargarTresArchivos(archivos, prefijo = 'archivo') {
-  if (!archivos) {
-    return
-  }
-
-  descargarBase64(archivos.llave_privada, `${prefijo}_llave_privada.pem`, 'application/x-pem-file')
-  descargarBase64(archivos.llave_publica, `${prefijo}_llave_publica.pem`, 'application/x-pem-file')
-  descargarBase64(archivos.certificado, `${prefijo}_certificado.pem`, 'application/x-pem-file')
-}

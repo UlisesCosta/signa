@@ -48,7 +48,7 @@ class SolicitudEmpleoService
             $firma = $this->firmar($llavePrivadaPem, $datos);
 
             $huella = FirmaElectronica::huellaDe($certificadoPem);
-            $certificado = $this->usuarios->buscarCertificadoPorHuella($huella);
+            $certificado = $this->usuarios->buscarCertificadoUsuarioPorHuella($huella);
 
             if ($certificado === null) {
                 Log::warning('Solicitud de empleo no procesable: certificado desconocido.', ['huella' => $huella]);
